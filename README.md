@@ -286,26 +286,6 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## 🔐 Environment Variables
-
-Never commit real credentials.
-
-Example:
-
-``` env
-# Frontend
-VITE_API_URL=
-
-# Backend
-DATABASE_URL=
-SUPABASE_URL=
-SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-
-# AI Service
-AI_SERVICE_URL=
-```
-
 ## 🔗 Project
 
 **GitHub:** https://github.com/harisiva-1117/ECOBRIDGE
