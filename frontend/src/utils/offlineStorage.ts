@@ -1,3 +1,5 @@
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+
 export interface LotDraft {
   id: string;
   created_at: string;
@@ -37,16 +39,57 @@ export interface LotDraft {
   }>;
 }
 
-const STORAGE_KEY = 'ewaste_platform_lot_drafts';
+const BASE_STORAGE_KEY = 'ewaste_platform_lot_drafts';
+
+let currentScope: string | null = null;
+
+const canUseSupabase = () => isSupabaseConfigured() && Boolean(currentScope);
+
+const draftToRow = (draft: LotDraft) => ({
+  id: draft.id,
+  user_id: currentScope,
+  payload: draft,
+  sync_status: draft.sync_status,
+  last_sync_error: draft.last_sync_error || null,
+  created_at: draft.created_at,
+  updated_at: draft.updated_at,
+});
+
+const rowToDraft = (row: any): LotDraft => ({
+  ...(row.payload || {}),
+  id: row.id,
+  sync_status: row.sync_status || 'PENDING_SYNC',
+  last_sync_error: row.last_sync_error || undefined,
+  created_at: row.created_at || new Date().toISOString(),
+  updated_at: row.updated_at || new Date().toISOString(),
+});
+
+const persistDraft = async (draft: LotDraft): Promise<void> => {
+  if (!canUseSupabase()) return;
+  const { error } = await supabase
+    .from('lot_drafts')
+    .upsert(draftToRow(draft), { onConflict: 'id' });
+  if (error) {
+    console.warn('Failed to mirror lot draft to Supabase:', error.message);
+  }
+};
 
 export const offlineStorage = {
+  setScope(userId?: string | null): void {
+    currentScope = userId || null;
+  },
+
+  get storageKey(): string {
+    return currentScope ? `${BASE_STORAGE_KEY}_${currentScope}` : `${BASE_STORAGE_KEY}_anonymous`;
+  },
+
   getDrafts(): LotDraft[] {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(this.storageKey);
       if (!raw) return [];
       return JSON.parse(raw);
     } catch (err) {
-      console.error('Failed to read drafts from localStorage', err);
+      console.error('Failed to read draft cache', err);
       return [];
     }
   },
@@ -54,6 +97,44 @@ export const offlineStorage = {
   getDraft(id: string): LotDraft | null {
     const drafts = this.getDrafts();
     return drafts.find((d) => d.id === id) || null;
+  },
+
+  async hydrateFromSupabase(): Promise<LotDraft[]> {
+    const localDrafts = this.getDrafts();
+    if (!canUseSupabase()) return localDrafts;
+
+    const { data, error } = await supabase
+      .from('lot_drafts')
+      .select('*')
+      .eq('user_id', currentScope)
+      .order('updated_at', { ascending: false });
+
+    if (error) {
+      console.warn('Failed to load lot drafts from Supabase:', error.message);
+      return localDrafts;
+    }
+
+    const merged = new Map<string, LotDraft>();
+    (data || []).forEach((row: any) => {
+      const draft = rowToDraft(row);
+      merged.set(draft.id, draft);
+    });
+    localDrafts.forEach((draft) => {
+      if (!merged.has(draft.id)) merged.set(draft.id, draft);
+    });
+
+    const drafts = Array.from(merged.values()).sort((a, b) =>
+      b.updated_at.localeCompare(a.updated_at),
+    );
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(drafts));
+    } catch (err) {
+      console.error('Failed to update draft cache', err);
+    }
+
+    // Any local-only draft becomes a Supabase row immediately.
+    await Promise.all(localDrafts.map((draft) => persistDraft(draft)));
+    return drafts;
   },
 
   saveDraft(draft: Partial<LotDraft> & { id?: string }): LotDraft {
@@ -101,20 +182,32 @@ export const offlineStorage = {
     }
 
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(drafts));
+      localStorage.setItem(this.storageKey, JSON.stringify(drafts));
     } catch (err) {
-      console.error('Failed to save draft to localStorage', err);
+      console.error('Failed to cache draft locally', err);
     }
 
+    void persistDraft(fullDraft);
     return fullDraft;
   },
 
   deleteDraft(id: string): void {
     const drafts = this.getDrafts().filter((d) => d.id !== id);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(drafts));
+      localStorage.setItem(this.storageKey, JSON.stringify(drafts));
     } catch (err) {
-      console.error('Failed to remove draft from localStorage', err);
+      console.error('Failed to update local draft cache', err);
+    }
+
+    if (canUseSupabase()) {
+      void supabase
+        .from('lot_drafts')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', currentScope)
+        .then(({ error }: { error: any }) => {
+          if (error) console.warn('Failed to delete Supabase draft:', error.message);
+        });
     }
   },
 
@@ -124,7 +217,12 @@ export const offlineStorage = {
     if (draft) {
       draft.sync_status = 'SYNCED';
       draft.updated_at = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(drafts));
+      try {
+        localStorage.setItem(this.storageKey, JSON.stringify(drafts));
+      } catch (err) {
+        console.error('Failed to update local draft cache', err);
+      }
+      void persistDraft(draft);
     }
   },
 
@@ -135,15 +233,23 @@ export const offlineStorage = {
       draft.sync_status = 'FAILED';
       draft.last_sync_error = errorMessage;
       draft.updated_at = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(drafts));
+      try {
+        localStorage.setItem(this.storageKey, JSON.stringify(drafts));
+      } catch (err) {
+        console.error('Failed to update local draft cache', err);
+      }
+      void persistDraft(draft);
     }
   },
 
   async syncAllPending(
-    submitFn: (draft: LotDraft) => Promise<any>
+    submitFn: (draft: LotDraft) => Promise<any>,
   ): Promise<{ synced: number; failed: number }> {
+    await this.hydrateFromSupabase();
     const drafts = this.getDrafts();
-    const pending = drafts.filter((d) => d.sync_status === 'PENDING_SYNC' || d.sync_status === 'FAILED');
+    const pending = drafts.filter(
+      (d) => d.sync_status === 'PENDING_SYNC' || d.sync_status === 'FAILED',
+    );
 
     let synced = 0;
     let failed = 0;

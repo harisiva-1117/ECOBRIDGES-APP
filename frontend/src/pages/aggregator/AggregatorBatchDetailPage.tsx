@@ -31,7 +31,7 @@ export const AggregatorBatchDetailPage: React.FC = () => {
   const fetchBatchDetail = async () => {
     try {
       setLoading(true);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       const res = await axios.get(`http://localhost:5000/api/v1/aggregator/recycler-batches/${batchId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -56,7 +56,7 @@ export const AggregatorBatchDetailPage: React.FC = () => {
   const fetchRecommendations = async () => {
     try {
       setMatchingLoading(true);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       const res = await axios.post(`http://localhost:5000/api/v1/aggregator/recycler-batches/${batchId}/recommend-recyclers`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -104,7 +104,7 @@ export const AggregatorBatchDetailPage: React.FC = () => {
 
   const handleRequestQuote = async (recyclerId: string, recyclerName: string) => {
     try {
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       await axios.post(`http://localhost:5000/api/v1/aggregator/recycler-batches/${batchId}/request-quote`, {
         recycler_id: recyclerId,
         notes: 'Quote requested via AI Recycler Recommendation engine.',

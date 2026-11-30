@@ -252,6 +252,8 @@ export const GlobalVoiceAssistant: React.FC = () => {
     void processTranscript(clean);
   };
 
+  if (location.pathname === '/collector/field') return null;
+
   return (
     <aside
       aria-label="Universal Voice Assistant"

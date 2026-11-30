@@ -640,6 +640,12 @@ export class AuthService {
     }
 
     if (!session) {
+      const nodeEnv = this.configService.get<string>('NODE_ENV') || 'development';
+      const allowDevMockAuth =
+        this.configService.get<string>('ALLOW_DEV_MOCK_AUTH') === 'true' || nodeEnv !== 'production';
+      if (!allowDevMockAuth) {
+        throw new UnauthorizedException('Unable to create a Supabase session. Please try again.');
+      }
       session = {
         access_token: `dev-mock-${profile.role.toLowerCase()}-${profile.account_status.toLowerCase()}`,
         token_type: 'bearer',
@@ -807,6 +813,12 @@ export class AuthService {
     }
 
     if (!session) {
+      const nodeEnv = this.configService.get<string>('NODE_ENV') || 'development';
+      const allowDevMockAuth =
+        this.configService.get<string>('ALLOW_DEV_MOCK_AUTH') === 'true' || nodeEnv !== 'production';
+      if (!allowDevMockAuth) {
+        throw new UnauthorizedException('Unable to create a Supabase session. Please try again.');
+      }
       session = {
         access_token: `dev-mock-${profile.role.toLowerCase()}-${profile.account_status.toLowerCase()}`,
         token_type: 'bearer',

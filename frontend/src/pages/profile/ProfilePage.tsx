@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { apiClient } from '../../services/api';
-import i18n from '../../i18n/i18n';
+import i18n, { supportedLanguages } from '../../i18n/i18n';
 import { 
   User, 
   ShieldCheck, 
@@ -204,15 +204,7 @@ export const ProfilePage: React.FC = () => {
                 Preferred Platform Language (i18n)
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-                {[
-                  { code: 'en', label: 'English (Default)' },
-                  { code: 'hi', label: 'हिन्दी (Hindi)' },
-                  { code: 'mr', label: 'मराठी (Marathi)' },
-                  { code: 'ta', label: 'தமிழ் (Tamil)' },
-                  { code: 'te', label: 'తెలుగు (Telugu)' },
-                  { code: 'kn', label: 'ಕನ್ನಡ (Kannada)' },
-                  { code: 'bn', label: 'বাংলা (Bengali)' },
-                ].map((lang) => (
+                {supportedLanguages.map((lang) => (
                   <button
                     key={lang.code}
                     type="button"

@@ -29,7 +29,7 @@ export const ScreenSafetyAdvice: React.FC<ScreenSafetyAdviceProps> = ({
         <h2 className="text-base font-bold text-gray-800">{t.safetyTitle}</h2>
         <span className="text-xs font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 flex items-center gap-1">
           <ShieldCheck className="w-3.5 h-3.5" />
-          CPCB Safe
+          {t.cpcbSafeBadge}
         </span>
       </div>
 

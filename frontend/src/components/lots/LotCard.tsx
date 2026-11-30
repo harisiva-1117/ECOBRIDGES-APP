@@ -65,11 +65,11 @@ export const LotCard: React.FC<LotCardProps> = ({ lot, onView, onCancel }) => {
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900/80 hover:border-slate-700 transition shadow-md overflow-hidden flex flex-col sm:flex-row gap-4 p-4">
       {/* Thumbnail */}
-      <div className="w-full sm:w-36 h-36 rounded-lg overflow-hidden bg-slate-950 border border-slate-800 shrink-0 relative">
+      <div className="w-full sm:w-36 h-36 rounded-lg overflow-hidden bg-white border border-slate-800 shrink-0 relative">
         <img
           src={primaryImage}
           alt={lot.category_name || 'E-waste item'}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain p-2"
         />
         {lot.ai_confidence && lot.ai_confidence > 0.8 && (
           <div className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-950/80 backdrop-blur-sm text-[10px] font-semibold text-emerald-400 border border-emerald-500/30">

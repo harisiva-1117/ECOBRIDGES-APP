@@ -223,7 +223,7 @@ export const CollectorProfilePage: React.FC = () => {
         }}
       >
         <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', marginBottom: 16 }}>
-          Operational Preferences (இயக்க அமைப்புகள்)
+          Operational Preferences
         </h3>
 
         {saveSuccess && (
@@ -235,7 +235,7 @@ export const CollectorProfilePage: React.FC = () => {
         {/* Operating Area */}
         <div style={{ marginBottom: 14 }}>
           <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: 6 }}>
-            Operating Area (பணி செய்யும் பகுதி)
+            Operating Area
           </label>
           <input
             type="text"
@@ -274,7 +274,7 @@ export const CollectorProfilePage: React.FC = () => {
         {/* Service Radius */}
         <div style={{ marginBottom: 14 }}>
           <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: 6 }}>
-            Service Radius (சேவை வரம்பு): {serviceRadius} KM
+            Service Radius: {serviceRadius} KM
           </label>
           <input
             type="range"
@@ -290,7 +290,7 @@ export const CollectorProfilePage: React.FC = () => {
         {/* Vehicle Type */}
         <div style={{ marginBottom: 20 }}>
           <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: 6 }}>
-            Vehicle Type (வாகனம்)
+            Vehicle Type
           </label>
           <select
             value={vehicleType}

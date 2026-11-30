@@ -93,6 +93,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             }
           } catch {}
         }
+      } else {
+        // Dev/mock mode (no Supabase): restore the persisted session so a
+        // signed-in user is not silently logged out on page refresh.
+        const raw = localStorage.getItem('ewaste_auth_session');
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed?.user && parsed?.token) {
+              get().setAuth(parsed.user, parsed.token);
+              set({ isLoading: false });
+              return;
+            }
+          } catch {
+            console.warn('Corrupt persisted auth session, clearing it.');
+          }
+        }
       }
       localStorage.removeItem('ewaste_auth_session');
       set({ user: null, token: null, accessToken: null, isAuthenticated: false });

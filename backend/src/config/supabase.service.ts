@@ -19,13 +19,17 @@ export class SupabaseService implements OnModuleInit {
   private client: SupabaseClient;
   private adminClient: SupabaseClient;
   private configured = false;
+  private allowDevMockAuth = false;
 
   constructor(private readonly configService: ConfigService) {}
 
   onModuleInit() {
     const supabaseUrl = this.configService.get<string>('SUPABASE_URL');
     const anonKey = this.configService.get<string>('SUPABASE_PUBLISHABLE_KEY') || this.configService.get<string>('SUPABASE_ANON_KEY');
-    const serviceRoleKey = this.configService.get<string>('SUPABASE_SERVICE_ROLE_KEY');
+    const serviceRoleKey = this.configService.get<string>('SUPABASE_SERVICE_ROLE_KEY') || this.configService.get<string>('SUPABASE_SECRET_KEY');
+    const nodeEnv = this.configService.get<string>('NODE_ENV') || 'development';
+    this.allowDevMockAuth =
+      this.configService.get<string>('ALLOW_DEV_MOCK_AUTH') === 'true' || nodeEnv !== 'production';
 
     if (
       supabaseUrl &&
@@ -69,6 +73,9 @@ export class SupabaseService implements OnModuleInit {
 
   async verifyAccessToken(token: string): Promise<AuthenticatedUserSession | null> {
     if (token.startsWith('dev-mock-')) {
+      if (!this.allowDevMockAuth) {
+        return null;
+      }
       const parts = token.replace('dev-mock-', '').split('-');
       const role = (parts[0] || 'user').toUpperCase();
       const status = (parts[1] || 'active').toUpperCase();

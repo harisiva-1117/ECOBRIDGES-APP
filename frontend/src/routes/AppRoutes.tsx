@@ -18,10 +18,10 @@ import { MyLotsPage } from '../pages/lots/MyLotsPage';
 import { LotDetailPage } from '../pages/lots/LotDetailPage';
 import { AggregatorDashboard } from '../pages/dashboards/AggregatorDashboard';
 import { CollectorDashboard } from '../pages/dashboards/CollectorDashboard';
+import { CollectorVernacularDashboardView } from '../components/collector/vernacular/CollectorVernacularDashboardView';
 import { CollectorAssignmentsPage } from '../pages/collector/CollectorAssignmentsPage';
 import { CollectorAssignmentDetailPage } from '../pages/collector/CollectorAssignmentDetailPage';
 import { CollectorProfilePage } from '../pages/collector/CollectorProfilePage';
-import { VernacularCollectorApp } from '../pages/collector/VernacularCollectorApp';
 import { DatasetComplianceHub } from '../pages/datasets/DatasetComplianceHub';
 import { RecyclerDashboard } from '../pages/dashboards/RecyclerDashboard';
 import { RecyclerOpportunitiesPage } from '../pages/recycler/RecyclerOpportunitiesPage';
@@ -41,31 +41,8 @@ import { FinancePage } from '../pages/finance/FinancePage';
 import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { RoleProtectedRoute } from '../components/auth/RoleProtectedRoute';
 import { PublicRoute } from '../components/auth/PublicRoute';
-import { useAuthStore } from '../store/authStore';
 
 export const AppRoutes: React.FC = () => {
-  const { user, isAuthenticated } = useAuthStore();
-
-  const getDefaultRedirect = () => {
-    if (!isAuthenticated || !user) return '/login';
-    if (user.account_status === 'PENDING') return '/pending';
-    if (user.account_status === 'SUSPENDED' || user.account_status === 'DEACTIVATED') return '/suspended';
-    if (user.account_status === 'REJECTED') return '/rejected';
-
-    switch (user.role) {
-      case 'INFORMAL_AGGREGATOR':
-        return '/aggregator/dashboard';
-      case 'COLLECTION_COLLECTOR':
-        return '/collector/dashboard';
-      case 'AUTHORIZED_RECYCLER':
-        return '/recycler/dashboard';
-      case 'GOVERNMENT_ADMIN':
-        return '/admin/dashboard';
-      default:
-        return '/user/dashboard';
-    }
-  };
-
   return (
     <Routes>
       {/* ------------------------------------------------------------- */}
@@ -129,6 +106,11 @@ export const AppRoutes: React.FC = () => {
         {/* ----------------------------------------------------------- */}
         {/* Tier 3: Collection Collector Protected Routes                */}
         {/* ----------------------------------------------------------- */}
+        {/* Full-screen Field View (Collector Sathi) - standalone chrome */}
+        <Route element={<RoleProtectedRoute allowedRoles={['COLLECTION_COLLECTOR']} />}>
+          <Route path="/collector/field" element={<CollectorVernacularDashboardView />} />
+        </Route>
+
         <Route element={<RoleProtectedRoute allowedRoles={['COLLECTION_COLLECTOR']} />}>
           <Route element={<RoleLayout />}>
             <Route path="/collector/dashboard" element={<CollectorDashboard />} />
@@ -138,8 +120,8 @@ export const AppRoutes: React.FC = () => {
             <Route path="/collector/assignments" element={<CollectorAssignmentsPage />} />
             <Route path="/collector/assignments/:assignmentId" element={<CollectorAssignmentDetailPage />} />
             <Route path="/collector/profile" element={<CollectorProfilePage />} />
-            <Route path="/collector/field-app" element={<VernacularCollectorApp />} />
-            <Route path="/collector/mobile" element={<VernacularCollectorApp />} />
+            <Route path="/collector/field-app" element={<Navigate to="/collector/field" replace />} />
+            <Route path="/collector/mobile" element={<Navigate to="/collector/field" replace />} />
             <Route path="/collector/earnings" element={<FinancePage view="collector" />} />
             <Route path="/collector/*" element={<CollectorDashboard />} />
           </Route>
@@ -176,7 +158,7 @@ export const AppRoutes: React.FC = () => {
       {/* Root Landing Page & Wildcard Fallback                          */}
       {/* ------------------------------------------------------------- */}
       <Route path="/" element={<LandingPage />} />
-      <Route path="/field-app" element={<VernacularCollectorApp />} />
+      <Route path="/field-app" element={<Navigate to="/" replace />} />
       <Route path="/datasets" element={<DatasetComplianceHub />} />
       <Route path="/admin/datasets" element={<DatasetComplianceHub />} />
       <Route path="*" element={<Navigate to="/" replace />} />

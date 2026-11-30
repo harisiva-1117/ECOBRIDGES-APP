@@ -3,7 +3,11 @@ const path = require('path');
 const { Client } = require('pg');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
-const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:ewaste-collection@db.gcgidkrfnwqaxegcqxmy.supabase.co:5432/postgres';
+const connectionString = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL;
+if (!connectionString) {
+  console.error('DATABASE_URL or SUPABASE_DB_URL is required. See backend/.env.example.');
+  process.exit(1);
+}
 
 async function runStep9Migration() {
   const client = new Client({
@@ -11,7 +15,7 @@ async function runStep9Migration() {
     ssl: { rejectUnauthorized: false },
   });
 
-  console.log('Connecting to Supabase PostgreSQL at db.gcgidkrfnwqaxegcqxmy.supabase.co...');
+  console.log('Connecting to Supabase PostgreSQL...');
   await client.connect();
   console.log('Connected successfully!\n');
 

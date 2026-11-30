@@ -43,7 +43,7 @@ export const ScreenEarnings: React.FC<ScreenEarningsProps> = ({
       <div className="pt-3 pb-2.5 px-4 flex items-center justify-between border-b border-gray-100 bg-white shadow-xs">
         <h2 className="text-base font-bold text-gray-800">{t.earningsTitle}</h2>
         <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-          Auto Bank Transfer
+          {t.autoBankTransfer}
         </span>
       </div>
 
@@ -85,7 +85,7 @@ export const ScreenEarnings: React.FC<ScreenEarningsProps> = ({
             </div>
           </div>
           <span className="text-xs font-bold text-sky-700 bg-sky-100/70 px-2 py-0.5 rounded-full">
-            42 Lots
+            {t.lotsBadge}
           </span>
         </div>
 
@@ -105,7 +105,7 @@ export const ScreenEarnings: React.FC<ScreenEarningsProps> = ({
             </div>
           </div>
           <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">
-            By 8:00 PM
+            {t.byTimeBadge}
           </span>
         </div>
 

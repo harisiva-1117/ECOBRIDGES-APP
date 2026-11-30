@@ -56,7 +56,7 @@ export const ScreenPriceBoard: React.FC<ScreenPriceBoardProps> = ({
       <div className="pt-3 pb-2.5 px-4 flex items-center justify-between border-b border-gray-100 bg-white shadow-xs">
         <h2 className="text-base font-bold text-gray-800">{t.priceBoardTitle}</h2>
         <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-          Live MSP
+          {t.liveMspBadge}
         </span>
       </div>
 
@@ -124,7 +124,7 @@ export const ScreenPriceBoard: React.FC<ScreenPriceBoardProps> = ({
                       ? 'bg-emerald-600 text-white animate-pulse'
                       : 'text-gray-400 hover:text-emerald-700 hover:bg-emerald-50'
                   }`}
-                  title="Listen to price rate"
+                  title={t.listenToPriceTitle}
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
@@ -156,7 +156,7 @@ export const ScreenPriceBoard: React.FC<ScreenPriceBoardProps> = ({
             <div className="flex items-center justify-between border-b pb-2">
               <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
                 <LineChart className="w-4 h-4 text-emerald-600" />
-                <span>30-Day Scrap Price Trend</span>
+                <span>{t.priceHistoryModalTitle}</span>
               </h3>
               <button
                 type="button"
@@ -170,7 +170,7 @@ export const ScreenPriceBoard: React.FC<ScreenPriceBoardProps> = ({
             {/* Price Chart Graphic (SVG sparkline) */}
             <div className="bg-gray-50 rounded-2xl p-3 border border-gray-100">
               <div className="flex justify-between text-xs text-gray-500 mb-2">
-                <span>PCB Avg Rate</span>
+                <span>{t.priceChartAvgLabel}</span>
                 <span className="font-bold text-emerald-700">₹110 / kg (+12%)</span>
               </div>
               <svg className="w-full h-24 stroke-emerald-600 fill-none" viewBox="0 0 200 80">
@@ -182,14 +182,14 @@ export const ScreenPriceBoard: React.FC<ScreenPriceBoardProps> = ({
                 <circle cx="190" cy="20" r="4" className="fill-emerald-600 stroke-white" />
               </svg>
               <div className="flex justify-between text-[10px] text-gray-400 mt-1 font-mono">
-                <span>Day 1</span>
-                <span>Day 15</span>
-                <span>Today</span>
+                <span>{t.priceChartDay1}</span>
+                <span>{t.priceChartDay15}</span>
+                <span>{t.priceChartToday}</span>
               </div>
             </div>
 
             <p className="text-[11px] text-gray-500 leading-snug">
-              CPCB verified market intelligence ensures you always get above the minimum statutory floor price.
+              {t.priceHistoryDescription}
             </p>
 
             <button
@@ -197,7 +197,7 @@ export const ScreenPriceBoard: React.FC<ScreenPriceBoardProps> = ({
               onClick={() => setShowHistoryModal(false)}
               className="w-full py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-emerald-700"
             >
-              Close
+              {t.closeBtn}
             </button>
           </div>
         </div>

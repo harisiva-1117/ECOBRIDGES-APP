@@ -20,18 +20,22 @@ import {
   ListOrdered,
   ChevronRight,
   Bell,
-  ArrowRight,
   Zap,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { CollectorVernacularDashboardView } from '../../components/collector/vernacular/CollectorVernacularDashboardView';
 
 export const CollectorDashboard: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuthStore();
   const navigate = useNavigate();
 
-  const [dashboardMode, setDashboardMode] = useState<'standard' | 'vernacular'>('standard');
+  // Check localStorage preference on mount
+  useEffect(() => {
+    const pref = localStorage.getItem('ecobridges_collector_view');
+    if (pref === 'field') {
+      navigate('/collector/field', { replace: true });
+    }
+  }, [navigate]);
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [availability, setAvailability] = useState<'AVAILABLE' | 'BUSY' | 'OFFLINE'>('AVAILABLE');
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
@@ -64,37 +68,38 @@ export const CollectorDashboard: React.FC = () => {
         if (res.data.availability) setAvailability(res.data.availability);
       }
     } catch (err) {
-      console.warn('Could not fetch collector dashboard from backend, using cache/mock:', err);
-      // Fallback mock values
+      console.warn('Could not fetch collector dashboard from backend:', err);
+      // Empty state only; no fabricated metrics in a Supabase-backed launch.
       setDashboardData({
         metrics: {
-          today_assignments: 2,
-          pending_assignments: 1,
-          accepted_assignments: 1,
+          today_assignments: 0,
+          pending_assignments: 0,
+          accepted_assignments: 0,
           on_the_way: 0,
           completed_today: 0,
-          today_collected_weight_kg: 14.2,
-          today_estimated_earnings: 350.0,
-          total_completed_collections: 38,
+          today_collected_weight_kg: 0,
+          today_estimated_earnings: 0,
+          total_completed_collections: 0,
         },
         profile: {
           full_name: user?.full_name || 'Field Collector',
           vehicle_type: 'AUTO_RICKSHAW',
-          rating: 4.9,
-          reliability_score: 95.0,
+          rating: 0,
+          reliability_score: 0,
         },
         recent_assignments: [],
       });
     }
 
-    // Check offline queue
-    const ops = await offlineStorage.getPendingOperations();
+    // Load the offline queue from Supabase (IndexedDB is only a cache).
+    offlineStorage.setScope(user?.id);
+    const ops = await offlineStorage.hydrateFromSupabase();
     setPendingOps(ops);
   };
 
   useEffect(() => {
     loadDashboard();
-  }, []);
+  }, [user?.id]);
 
   // Change Availability
   const handleAvailabilityChange = async (newStatus: 'AVAILABLE' | 'BUSY' | 'OFFLINE') => {
@@ -108,11 +113,12 @@ export const CollectorDashboard: React.FC = () => {
 
   // Trigger Offline Queue Sync
   const triggerSync = async () => {
-    const ops = await offlineStorage.getPendingOperations();
+    offlineStorage.setScope(user?.id);
+    const ops = await offlineStorage.hydrateFromSupabase();
     if (ops.length === 0) return;
 
     setIsSyncing(true);
-    setSyncNotice('Syncing pending field operations with server...');
+    setSyncNotice(t('collector.syncingNotice'));
     try {
       const payload = { operations: ops };
       const res: any = await apiClient.post('/collector/sync', payload);
@@ -128,9 +134,9 @@ export const CollectorDashboard: React.FC = () => {
           }
         }
         if (conflicts > 0) {
-          setSyncNotice(`Sync completed with ${conflicts} conflict(s). Please review.`);
+          setSyncNotice(t('collector.syncConflict', { count: conflicts }));
         } else {
-          setSyncNotice('All offline collections synchronized successfully!');
+          setSyncNotice(t('collector.syncSuccess'));
           setTimeout(() => setSyncNotice(null), 4000);
         }
       }
@@ -187,7 +193,7 @@ export const CollectorDashboard: React.FC = () => {
             </div>
             <div>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0891b2', textTransform: 'uppercase' }}>
-                Field Collection Runner
+                {t('collector.fieldRunner')}
               </div>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
                 {dashboardData?.profile?.full_name || user?.full_name || 'Collector'}
@@ -200,7 +206,9 @@ export const CollectorDashboard: React.FC = () => {
             <div style={{ display: 'inline-flex', alignItems: 'center', background: '#f1f5f9', padding: 3, borderRadius: 12, border: '1px solid #e2e8f0' }}>
               <button
                 type="button"
-                onClick={() => setDashboardMode('standard')}
+                onClick={() => {
+                  localStorage.setItem('ecobridges_collector_view', 'standard');
+                }}
                 style={{
                   padding: '4px 10px',
                   borderRadius: 9,
@@ -208,16 +216,19 @@ export const CollectorDashboard: React.FC = () => {
                   fontWeight: 700,
                   border: 'none',
                   cursor: 'pointer',
-                  background: dashboardMode === 'standard' ? '#0f172a' : 'transparent',
-                  color: dashboardMode === 'standard' ? '#ffffff' : '#64748b',
+                  background: '#0f172a',
+                  color: '#ffffff',
                   transition: 'all 0.15s',
                 }}
               >
-                Standard View
+                {t('collector.standardView')}
               </button>
               <button
                 type="button"
-                onClick={() => setDashboardMode('vernacular')}
+                onClick={() => {
+                  localStorage.setItem('ecobridges_collector_view', 'field');
+                  navigate('/collector/field');
+                }}
                 style={{
                   padding: '4px 10px',
                   borderRadius: 9,
@@ -225,12 +236,12 @@ export const CollectorDashboard: React.FC = () => {
                   fontWeight: 700,
                   border: 'none',
                   cursor: 'pointer',
-                  background: dashboardMode === 'vernacular' ? '#047857' : 'transparent',
-                  color: dashboardMode === 'vernacular' ? '#ffffff' : '#64748b',
+                  background: 'transparent',
+                  color: '#64748b',
                   transition: 'all 0.15s',
                 }}
               >
-                📱 कबाड़ी साथी
+                {t('collector.fieldView')}
               </button>
             </div>
 
@@ -249,7 +260,7 @@ export const CollectorDashboard: React.FC = () => {
               }}
             >
               {isOnline ? <Wifi size={14} /> : <WifiOff size={14} />}
-              <span>{isOnline ? 'Online PWA' : 'Offline Mode'}</span>
+              <span>{isOnline ? t('collector.onlinePwa') : t('collector.offlineMode')}</span>
             </div>
 
             {pendingOps.length > 0 && (
@@ -271,7 +282,7 @@ export const CollectorDashboard: React.FC = () => {
                 }}
               >
                 <RefreshCw size={12} className={isSyncing ? 'animate-spin' : ''} />
-                <span>{pendingOps.length} Pending Sync</span>
+                <span>{t('collector.pendingSync', { count: pendingOps.length })}</span>
               </button>
             )}
           </div>
@@ -320,7 +331,7 @@ export const CollectorDashboard: React.FC = () => {
           }}
         >
           <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#475569' }}>
-            Current Status (கிடைக்கும் நிலை):
+            {t('collector.currentStatus')}:
           </span>
           <div style={{ display: 'inline-flex', background: '#f1f5f9', padding: 3, borderRadius: 10, gap: 4 }}>
             {(['AVAILABLE', 'BUSY', 'OFFLINE'] as const).map((mode) => (
@@ -346,122 +357,14 @@ export const CollectorDashboard: React.FC = () => {
                   transition: 'all 0.15s',
                 }}
               >
-                {mode === 'AVAILABLE' && '● Available'}
-                {mode === 'BUSY' && '● Busy'}
-                {mode === 'OFFLINE' && '○ Offline'}
+                {mode === 'AVAILABLE' && `● ${t('collector.available')}`}
+                {mode === 'BUSY' && `● ${t('collector.busy')}`}
+                {mode === 'OFFLINE' && `○ ${t('collector.offline')}`}
               </button>
             ))}
           </div>
         </div>
       </div>
-
-      {dashboardMode === 'vernacular' ? (
-        <CollectorVernacularDashboardView
-          isOffline={!isOnline}
-          onExitVernacularMode={() => setDashboardMode('standard')}
-        />
-      ) : (
-        <>
-          {/* ------------------------------------------------------------- */}
-          {/* VERNACULAR MOBILE APP BANNER (ALL 8 SCREENS)                  */}
-          {/* ------------------------------------------------------------- */}
-          <div
-            style={{
-              background: 'linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%)',
-              borderRadius: 16,
-              padding: '16px 20px',
-              color: '#ffffff',
-              marginBottom: 20,
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              boxShadow: '0 6px 20px rgba(6, 78, 59, 0.25)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div
-                style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: 12,
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '1.4rem',
-                }}
-              >
-                📱
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: '1.05rem', fontWeight: 800, letterSpacing: '-0.01em' }}>
-                    ग्रामीण / अनौपचारिक कबाड़ी मोड (Vernacular Mobile App)
-                  </span>
-                  <span
-                    style={{
-                      fontSize: '0.65rem',
-                      fontWeight: 800,
-                      background: '#34d399',
-                      color: '#064e3b',
-                      padding: '2px 8px',
-                      borderRadius: 10,
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    8 Screens
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.78rem', opacity: 0.9, marginTop: 2 }}>
-                  बोलकर बताएं • आज के भाव • कैमरा स्कैन • डिजिटल रसीद • हेल्पलाइन • सुरक्षा सलाह
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setDashboardMode('vernacular')}
-                style={{
-                  background: '#ffffff',
-                  color: '#064e3b',
-                  padding: '10px 16px',
-                  borderRadius: 12,
-                  fontWeight: 800,
-                  fontSize: '0.85rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-                }}
-              >
-                <span>📱 Switch to Field View</span>
-              </button>
-              <Link
-                to="/collector/field-app"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.15)',
-                  color: '#ffffff',
-                  padding: '10px 16px',
-                  borderRadius: 12,
-                  fontWeight: 800,
-                  fontSize: '0.85rem',
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  border: '1px solid rgba(255, 255, 255, 0.3)',
-                }}
-              >
-                <span>Full Showcase</span>
-                <ArrowRight size={15} />
-              </Link>
-            </div>
-          </div>
 
       {/* ------------------------------------------------------------- */}
       {/* 2. PROMINENT ACTION BUTTONS (LOW-LITERACY FRIENDLY)           */}
@@ -483,11 +386,11 @@ export const CollectorDashboard: React.FC = () => {
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <Camera size={26} />
-            <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#ffffff', color: '#176b44', padding: '3px 8px', borderRadius: 12 }}>NEW</span>
+            <span style={{ fontSize: '0.7rem', fontWeight: 800, background: '#ffffff', color: '#176b44', padding: '3px 8px', borderRadius: 12 }}>{t('collector.new')}</span>
           </div>
           <div>
-            <div style={{ fontSize: '1rem', fontWeight: 800 }}>Register E-Waste</div>
-            <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>Camera • Photos • AI Scan</div>
+            <div style={{ fontSize: '1rem', fontWeight: 800 }}>{t('collector.registerEwaste')}</div>
+            <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>{t('collector.registerEwasteSub')}</div>
           </div>
         </Link>
         <Link
@@ -517,13 +420,13 @@ export const CollectorDashboard: React.FC = () => {
                   borderRadius: 12,
                 }}
               >
-                {m.pending_assignments} New
+                {m.pending_assignments} {t('collector.new')}
               </span>
             )}
           </div>
           <div>
-            <div style={{ fontSize: '1rem', fontWeight: 800 }}>📦 My Jobs Inbox</div>
-            <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>பணிகள் பட்டியல்</div>
+            <div style={{ fontSize: '1rem', fontWeight: 800 }}>📦 {t('collector.jobsInbox')}</div>
+            <div style={{ fontSize: '0.75rem', opacity: 0.9 }}>{t('collector.jobsInboxSub')}</div>
           </div>
         </Link>
 
@@ -548,8 +451,8 @@ export const CollectorDashboard: React.FC = () => {
             </span>
           </div>
           <div>
-            <div style={{ fontSize: '1rem', fontWeight: 800 }}>👤 Profile & Vehicle</div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>விவரம் & வாகனம்</div>
+            <div style={{ fontSize: '1rem', fontWeight: 800 }}>👤 {t('collector.profileVehicle')}</div>
+            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{t('collector.profileVehicleSub')}</div>
           </div>
         </Link>
       </div>
@@ -559,56 +462,56 @@ export const CollectorDashboard: React.FC = () => {
       {/* ------------------------------------------------------------- */}
       <div style={{ marginBottom: 16 }}>
         <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#1e293b', marginBottom: 10 }}>
-          Today's Field Overview (இன்றைய நிலவரம்)
+          {t('collector.todayFieldOverview')}
         </h3>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
           {/* 1. Today Assignments */}
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '14px', textAlign: 'center' }}>
             <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a' }}>{m.today_assignments}</div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>📅 Today Total</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>📅 {t('collector.todayTotal')}</div>
           </div>
 
           {/* 2. Pending */}
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '14px', textAlign: 'center' }}>
             <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#f59e0b' }}>{m.pending_assignments}</div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>⏳ Pending Accept</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>⏳ {t('collector.pendingAccept')}</div>
           </div>
 
           {/* 3. Accepted */}
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '14px', textAlign: 'center' }}>
             <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0284c7' }}>{m.accepted_assignments}</div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>✓ Accepted</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>✓ {t('collector.accepted')}</div>
           </div>
 
           {/* 4. On-the-way */}
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '14px', textAlign: 'center' }}>
             <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#8b5cf6' }}>{m.on_the_way}</div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>📍 Active En-Route</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>📍 {t('collector.activeEnRoute')}</div>
           </div>
 
           {/* 5. Completed Today */}
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '14px', textAlign: 'center' }}>
             <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#10b981' }}>{m.completed_today}</div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>🎉 Completed</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>🎉 {t('collector.completed')}</div>
           </div>
 
           {/* 6. Collected Weight */}
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '14px', textAlign: 'center' }}>
             <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0891b2' }}>{m.today_collected_weight_kg} kg</div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>⚖ Weight Collected</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>⚖ {t('collector.weightCollected')}</div>
           </div>
 
           {/* 7. Estimated Earnings */}
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '14px', textAlign: 'center' }}>
             <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#16a34a' }}>₹{m.today_estimated_earnings}</div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>💰 Est. Earnings</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>💰 {t('collector.estEarnings')}</div>
           </div>
 
           {/* 8. Total Lifetime Pickups */}
           <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '14px', textAlign: 'center' }}>
             <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#475569' }}>{m.total_completed_collections}</div>
-            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>🏆 Total Pickups</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, marginTop: 2 }}>🏆 {t('collector.totalPickups')}</div>
           </div>
         </div>
       </div>
@@ -619,13 +522,13 @@ export const CollectorDashboard: React.FC = () => {
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#1e293b' }}>
-            Recent Dispatches (சமீபத்திய பணிகள்)
+            {t('collector.recentDispatches')}
           </h3>
           <Link
             to="/collector/assignments"
             style={{ fontSize: '0.8rem', color: '#0891b2', fontWeight: 700, textDecoration: 'none' }}
           >
-            View All →
+            {t('collector.viewAll')} →
           </Link>
         </div>
 
@@ -676,7 +579,7 @@ export const CollectorDashboard: React.FC = () => {
                     </span>
                   </div>
                   <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 4 }}>
-                    📍 {job.material_lots?.city || 'Local Area'} • ~{job.estimated_weight || 5} kg • Earning: ₹
+                    📍 {job.material_lots?.city || t('collector.localArea')} • ~{job.estimated_weight || 5} kg • {t('collector.earning')}: ₹
                     {job.collector_earning || 250}
                   </div>
                 </div>
@@ -697,10 +600,10 @@ export const CollectorDashboard: React.FC = () => {
           >
             <Package size={32} color="#94a3b8" style={{ margin: '0 auto 8px' }} />
             <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#475569' }}>
-              No Active Pickups In Queue
+              {t('collector.noActivePickups')}
             </div>
             <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: 4 }}>
-              When aggregators dispatch new collections in your area, they will appear here.
+              {t('collector.noActivePickupsSub')}
             </div>
           </div>
         )}
@@ -722,11 +625,9 @@ export const CollectorDashboard: React.FC = () => {
       >
         <AlertTriangle size={22} color="#d97706" style={{ flexShrink: 0 }} />
         <div style={{ fontSize: '0.8rem', color: '#92400e', lineHeight: 1.4 }}>
-          <strong>OHS Safety Protocol (பாதுகாப்பு குறிப்பு):</strong> Wear insulated rubber gloves when handling lithium-ion batteries or broken CRT display glass. Do not puncture cell casings.
+          <strong>{t('collector.ohsSafety')}:</strong> {t('collector.ohsSafetyText')}
         </div>
       </div>
-        </>
-      )}
     </div>
   );
 };

@@ -36,7 +36,7 @@ export const RecyclerProfilePage: React.FC = () => {
   const fetchProfileAndCapabilities = async () => {
     try {
       setLoading(true);
-      const token = accessToken || 'dev-mock-authorized_recycler';
+      const token = accessToken || '';
       const [pRes, cRes] = await Promise.all([
         axios.get('http://localhost:5000/api/v1/recycler/profile', { headers: { Authorization: `Bearer ${token}` } }),
         axios.get('http://localhost:5000/api/v1/recycler/capabilities', { headers: { Authorization: `Bearer ${token}` } }),
@@ -96,7 +96,7 @@ export const RecyclerProfilePage: React.FC = () => {
   const handleSaveProfile = async () => {
     try {
       setSaving(true);
-      const token = accessToken || 'dev-mock-authorized_recycler';
+      const token = accessToken || '';
       await axios.patch('http://localhost:5000/api/v1/recycler/profile', {
         company_name: companyName,
         facility_address: facilityAddress,
@@ -117,7 +117,7 @@ export const RecyclerProfilePage: React.FC = () => {
 
   const handleCapabilityToggle = async (cap: any) => {
     try {
-      const token = accessToken || 'dev-mock-authorized_recycler';
+      const token = accessToken || '';
       const updatedAccepted = !cap.accepted;
       await axios.patch(`http://localhost:5000/api/v1/recycler/capabilities/${cap.id}`, {
         accepted: updatedAccepted,

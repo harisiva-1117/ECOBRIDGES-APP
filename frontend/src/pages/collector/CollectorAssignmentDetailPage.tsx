@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../services/api';
 import { offlineStorage } from '../../lib/offlineStorage';
 import {
@@ -24,6 +25,7 @@ import {
 export const CollectorAssignmentDetailPage: React.FC = () => {
   const { assignmentId } = useParams<{ assignmentId: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [assignment, setAssignment] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -142,7 +144,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
       }
       setAssignment((prev: any) => ({ ...prev, status: 'ACCEPTED' }));
     } catch (err: any) {
-      alert(`Accept failed: ${err.message}`);
+      alert(t('collectorAssignment.acceptFailed', { message: err.message }));
     } finally {
       setActionLoading(false);
     }
@@ -158,7 +160,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
       setShowRejectModal(false);
       navigate('/collector/assignments');
     } catch (err: any) {
-      alert(`Reject failed: ${err.message}`);
+      alert(t('collectorAssignment.rejectFailed', { message: err.message }));
     } finally {
       setActionLoading(false);
     }
@@ -180,7 +182,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
       }
       setAssignment((prev: any) => ({ ...prev, status: 'ON_THE_WAY' }));
     } catch (err: any) {
-      alert(`Could not start travel: ${err.message}`);
+      alert(t('collectorAssignment.startFailed', { message: err.message }));
     } finally {
       setActionLoading(false);
     }
@@ -202,7 +204,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
       }
       setAssignment((prev: any) => ({ ...prev, status: 'ARRIVED' }));
     } catch (err: any) {
-      alert(`Arrival record failed: ${err.message}`);
+      alert(t('collectorAssignment.arrivalFailed', { message: err.message }));
     } finally {
       setActionLoading(false);
     }
@@ -215,14 +217,16 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
       type,
     };
     setPhotos((prev) => [...prev, mockPhoto]);
-    setUploadNotice(`Proof photo added for ${type.replace('_', ' ').toLowerCase()}`);
+    setUploadNotice(
+      t('collectorAssignment.proofAdded', { type: type.replace('_', ' ').toLowerCase() })
+    );
     setTimeout(() => setUploadNotice(null), 3000);
   };
 
   // 6. Complete Collection
   const handleComplete = async () => {
     if (!verifiedWeight || Number(verifiedWeight) <= 0) {
-      alert('Please enter a valid actual scale weight in kg.');
+      alert(t('collectorAssignment.weightError'));
       return;
     }
     setActionLoading(true);
@@ -249,7 +253,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
       setAssignment((prev: any) => ({ ...prev, status: 'COLLECTED' }));
       setShowSuccessModal(true);
     } catch (err: any) {
-      alert(`Completion failed: ${err.message}`);
+      alert(t('collectorAssignment.completeFailed', { message: err.message }));
     } finally {
       setActionLoading(false);
     }
@@ -258,7 +262,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
   if (loading) {
     return (
       <div style={{ padding: 40, textAlign: 'center', color: '#64748b' }}>
-        Loading field collection flow...
+        {t('collectorAssignment.loading')}
       </div>
     );
   }
@@ -266,9 +270,9 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
   if (!assignment) {
     return (
       <div style={{ padding: 40, textAlign: 'center' }}>
-        Assignment not found.
+        {t('collectorAssignment.assignmentNotFound')}
         <br />
-        <Link to="/collector/assignments">Back to Assignments</Link>
+        <Link to="/collector/assignments">{t('collectorAssignment.backToAssignments')}</Link>
       </div>
     );
   }
@@ -292,7 +296,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
           }}
         >
           <ChevronLeft size={16} />
-          <span>All Dispatches</span>
+          <span>{t('collectorAssignment.allDispatches')}</span>
         </Link>
 
         <span
@@ -332,7 +336,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <div>
             <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-              Pickup Code
+              {t('collectorAssignment.pickupCode')}
             </div>
             <h2 style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a' }}>
               {assignment.assignment_code || assignment.id.slice(0, 14)}
@@ -340,7 +344,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
           </div>
 
           <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Your Earning</div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{t('collectorAssignment.yourEarning')}</div>
             <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#16a34a' }}>
               ₹{assignment.collector_earning || 250}
             </div>
@@ -351,13 +355,20 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <MapPin size={15} color="#0891b2" />
             <span>
-              {assignment.material_lots?.address_line || 'Doorstep Pickup'}, {assignment.material_lots?.city || 'Mumbai'}
+              {assignment.material_lots?.address_line || t('collectorAssignment.doorstepPickup')},{' '}
+              {assignment.material_lots?.city || t('collectorAssignment.fallbackCity')}
             </span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', color: '#64748b' }}>
-            <span>📦 Est: ~{assignment.estimated_weight || 5} kg</span>
-            <span>📱 User: {assignment.material_lots?.citizen_name || 'Citizen'}</span>
+            <span>
+              {t('collectorAssignment.estWeight', { weight: assignment.estimated_weight || 5 })}
+            </span>
+            <span>
+              {t('collectorAssignment.userLabel', {
+                name: assignment.material_lots?.citizen_name || t('collectorAssignment.fallbackCitizen'),
+              })}
+            </span>
             {assignment.material_lots?.pickup_time_preference && (
               <span>⏰ {assignment.material_lots.pickup_time_preference}</span>
             )}
@@ -380,10 +391,10 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, color: '#c2410c', fontWeight: 800, fontSize: '0.95rem' }}>
             <AlertTriangle size={18} />
-            <span>New Dispatch Available (புதிய பணி ஒதுக்கீடு)</span>
+            <span>{t('collectorAssignment.newDispatchTitle')}</span>
           </div>
           <p style={{ fontSize: '0.84rem', color: '#475569', marginBottom: 16 }}>
-            Informal aggregator has assigned this e-waste pickup to you based on your location and vehicle capacity. Do you accept this task?
+            {t('collectorAssignment.acceptPrompt')}
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -406,7 +417,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
               }}
             >
               <XCircle size={16} />
-              <span>Reject (மறுக்க)</span>
+              <span>{t('collectorAssignment.reject')}</span>
             </button>
 
             <button
@@ -429,7 +440,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
               }}
             >
               <CheckCircle2 size={16} />
-              <span>Accept (ஏற்கவும்)</span>
+              <span>{t('collectorAssignment.accept')}</span>
             </button>
           </div>
         </div>
@@ -453,10 +464,10 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             <Navigation size={26} color="#0891b2" />
           </div>
           <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
-            Ready to Travel (பயணத்தைத் தொடங்கவும்)
+            {t('collectorAssignment.readyToTravel')}
           </h3>
           <p style={{ fontSize: '0.82rem', color: '#64748b', marginTop: 4, marginBottom: 18 }}>
-            Pressing Start will record your departure time and GPS coordinates for operational tracking.
+            {t('collectorAssignment.startCollectInfo')}
           </p>
 
           <button
@@ -480,7 +491,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             }}
           >
             <Navigation size={18} />
-            <span>Start Collection (கிளம்பினேன்)</span>
+            <span>{t('collectorAssignment.startCollection')}</span>
           </button>
         </div>
       )}
@@ -503,7 +514,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             <MapPin size={26} color="#7c3aed" />
           </div>
           <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
-            Travelling to Citizen Location
+            {t('collectorAssignment.travelling')}
           </h3>
           <p style={{ fontSize: '0.82rem', color: '#64748b', marginTop: 4, marginBottom: 18 }}>
             {assignment.material_lots?.address_line}, {assignment.material_lots?.city}
@@ -530,7 +541,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             }}
           >
             <CheckCircle2 size={18} />
-            <span>I Have Arrived (வந்துவிட்டேன்)</span>
+            <span>{t('collectorAssignment.iHaveArrived')}</span>
           </button>
         </div>
       )}
@@ -552,7 +563,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
               <Scale size={20} color="#0891b2" />
               <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
-                Field Verification (பொருள் மற்றும் எடை சரிபார்ப்பு)
+                {t('collectorAssignment.fieldVerification')}
               </h3>
             </div>
 
@@ -571,13 +582,13 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
               }}
             >
               <div>
-                <div style={{ color: '#64748b' }}>AI Prediction:</div>
+                <div style={{ color: '#64748b' }}>{t('collectorAssignment.aiPrediction')}</div>
                 <div style={{ fontWeight: 700, color: '#0891b2' }}>
                   {assignment.material_lots?.ai_category || 'CONSUMER_ELECTRONICS'}
                 </div>
               </div>
               <div>
-                <div style={{ color: '#64748b' }}>User Selection:</div>
+                <div style={{ color: '#64748b' }}>{t('collectorAssignment.userSelection')}</div>
                 <div style={{ fontWeight: 700, color: '#16a34a' }}>
                   {assignment.material_lots?.user_confirmed_category || 'CONSUMER_ELECTRONICS'}
                 </div>
@@ -587,7 +598,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             {/* Verified Category Selector */}
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: 6 }}>
-                Collector Verified Category
+                {t('collectorAssignment.verifiedCategoryLabel')}
               </label>
               <select
                 value={verifiedCategory}
@@ -602,18 +613,18 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
                   outline: 'none',
                 }}
               >
-                <option value="CONSUMER_ELECTRONICS">Consumer Electronics (Laptops, Phones, TVs)</option>
-                <option value="IT_TELECOM">IT & Telecommunication Hardware</option>
-                <option value="LARGE_APPLIANCES">Large Home Appliances (Refrigerators, ACs)</option>
-                <option value="BATTERIES_ACCUMULATORS">Batteries (Li-ion, Lead-acid)</option>
-                <option value="MIXED_CIRCUIT_BOARDS">Printed Circuit Boards (PCBs)</option>
+                <option value="CONSUMER_ELECTRONICS">{t('collectorAssignment.catConsumerElectronics')}</option>
+                <option value="IT_TELECOM">{t('collectorAssignment.catItTelecom')}</option>
+                <option value="LARGE_APPLIANCES">{t('collectorAssignment.catLargeAppliances')}</option>
+                <option value="BATTERIES_ACCUMULATORS">{t('collectorAssignment.catBatteries')}</option>
+                <option value="MIXED_CIRCUIT_BOARDS">{t('collectorAssignment.catCircuitBoards')}</option>
               </select>
             </div>
 
             {/* Item Condition */}
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: 6 }}>
-                Physical Condition (பொருளின் நிலை)
+                {t('collectorAssignment.conditionLabel')}
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 6 }}>
                 {['WORKING', 'PARTIALLY_WORKING', 'NON_WORKING', 'DAMAGED'].map((cond) => (
@@ -641,7 +652,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             {/* ACTUAL MEASURED WEIGHT */}
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>
-                Actual Measured Weight (உண்மை எடை - KG) *
+                {t('collectorAssignment.actualWeight')}
               </label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
@@ -649,7 +660,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
                   step="0.1"
                   value={verifiedWeight}
                   onChange={(e) => setVerifiedWeight(e.target.value)}
-                  placeholder="e.g. 6.4"
+                  placeholder={t('collectorAssignment.weightPlaceholder')}
                   style={{
                     flex: 1,
                     padding: '10px 14px',
@@ -675,20 +686,20 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
                 </div>
               </div>
               <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: 4 }}>
-                User original estimate: {assignment.estimated_weight || 5} kg
+                {t('collectorAssignment.userEstimate', { weight: assignment.estimated_weight || 5 })}
               </div>
             </div>
 
             {/* Scale Method */}
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: 4 }}>
-                Weighing Instrument
+                {t('collectorAssignment.weighingInstrument')}
               </label>
               <input
                 type="text"
                 value={scaleReference}
                 onChange={(e) => setScaleReference(e.target.value)}
-                placeholder="Bluetooth smart scale serial"
+                placeholder={t('collectorAssignment.scalePlaceholder')}
                 style={{
                   width: '100%',
                   padding: '8px 12px',
@@ -702,12 +713,12 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             {/* Notes */}
             <div>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: 4 }}>
-                Collector Field Notes (குறிப்புகள்)
+                {t('collectorAssignment.fieldNotes')}
               </label>
               <textarea
                 value={collectorNotes}
                 onChange={(e) => setCollectorNotes(e.target.value)}
-                placeholder="e.g. Power adapter and original cable included, battery intact."
+                placeholder={t('collectorAssignment.notesPlaceholder')}
                 rows={2}
                 style={{
                   width: '100%',
@@ -734,10 +745,12 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Camera size={20} color="#0891b2" />
                 <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
-                  Proof Photos (புகைப்படங்கள்)
+                  {t('collectorAssignment.proofPhotos')}
                 </h3>
               </div>
-              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{photos.length} Captured</span>
+              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                {t('collectorAssignment.capturedCount', { count: photos.length })}
+              </span>
             </div>
 
             {uploadNotice && (
@@ -767,7 +780,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
                 }}
               >
                 <Camera size={15} />
-                <span>📷 Scale Weight Proof</span>
+                <span>{t('collectorAssignment.scaleWeightProof')}</span>
               </button>
 
               <button
@@ -789,7 +802,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
                 }}
               >
                 <Camera size={15} />
-                <span>📷 Handover Proof</span>
+                <span>{t('collectorAssignment.handoverProof')}</span>
               </button>
             </div>
 
@@ -827,7 +840,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             }}
           >
             <CheckCircle2 size={20} />
-            <span>Complete Collection (சேகரிப்பை முடிக்க)</span>
+            <span>{t('collectorAssignment.completeCollection')}</span>
           </button>
         </div>
       )}
@@ -849,10 +862,11 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             <CheckCircle2 size={32} color="#16a34a" />
           </div>
           <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a' }}>
-            Collection Completed Successfully!
+            {t('collectorAssignment.collectionCompleted')}
           </h3>
           <p style={{ fontSize: '0.85rem', color: '#475569', marginTop: 4 }}>
-            Verified Weight: <strong>{verifiedWeight} kg</strong> • Status: <strong>COLLECTED</strong>
+            {t('collectorAssignment.verifiedWeight')}: <strong>{verifiedWeight} kg</strong> •{' '}
+            {t('collectorAssignment.status')}: <strong>COLLECTED</strong>
           </p>
 
           <div
@@ -867,13 +881,13 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             }}
           >
             <div style={{ fontSize: '0.75rem', color: '#166534', fontWeight: 700 }}>
-              EARNINGS LEDGER RECORD
+              {t('collectorAssignment.earningsLedgerRecord')}
             </div>
             <div style={{ fontSize: '1.4rem', fontWeight: 900, color: '#15803d', marginTop: 2 }}>
               +₹{assignment.collector_earning || 250}.00
             </div>
             <div style={{ fontSize: '0.75rem', color: '#15803d' }}>
-              Status: PENDING (Ready for settlement)
+              {t('collectorAssignment.pendingReadySettlement')}
             </div>
           </div>
 
@@ -892,7 +906,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
               fontSize: '0.88rem',
             }}
           >
-            <span>Return to Assignments Queue</span>
+            <span>{t('collectorAssignment.returnToAssignments')}</span>
             <ArrowRight size={16} />
           </Link>
         </div>
@@ -924,19 +938,19 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
             }}
           >
             <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: 6 }}>
-              Reject Assignment Reason
+              {t('collectorAssignment.rejectReasonTitle')}
             </h3>
             <p style={{ fontSize: '0.82rem', color: '#64748b', marginBottom: 16 }}>
-              Please specify why you are unable to accept this pickup dispatch:
+              {t('collectorAssignment.rejectReasonPrompt')}
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
               {[
-                'Too far from current location',
-                'Vehicle breakdown / issue',
-                'Currently overloaded with collections',
-                'Material handling safety concern',
-                'Citizen unavailable at specified window',
+                t('collectorAssignment.rejectFar'),
+                t('collectorAssignment.rejectVehicle'),
+                t('collectorAssignment.rejectOverloaded'),
+                t('collectorAssignment.rejectSafety'),
+                t('collectorAssignment.rejectUnavailable'),
               ].map((r) => (
                 <label
                   key={r}
@@ -974,7 +988,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
                   cursor: 'pointer',
                 }}
               >
-                Cancel
+                {t('collectorAssignment.cancel')}
               </button>
               <button
                 type="button"
@@ -990,7 +1004,7 @@ export const CollectorAssignmentDetailPage: React.FC = () => {
                   cursor: 'pointer',
                 }}
               >
-                Confirm Rejection
+                {t('collectorAssignment.confirmRejection')}
               </button>
             </div>
           </div>

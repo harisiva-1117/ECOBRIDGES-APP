@@ -29,7 +29,7 @@ export const AggregatorInventoryPage: React.FC = () => {
   const fetchInventory = async () => {
     try {
       setLoading(true);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       const res = await axios.get('http://localhost:5000/api/v1/aggregator/inventory', {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -79,7 +79,7 @@ export const AggregatorInventoryPage: React.FC = () => {
 
   const handleConfirmIntake = async (invId: string) => {
     try {
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       await axios.post(`http://localhost:5000/api/v1/aggregator/inventory/${invId}/confirm-receipt`, {
         received_condition: 'INTACT',
       }, {
@@ -98,7 +98,7 @@ export const AggregatorInventoryPage: React.FC = () => {
     }
     try {
       setConsolidating(true);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       const res = await axios.post('http://localhost:5000/api/v1/aggregator/recycler-batches', {
         inventory_ids: selectedItemIds,
         material_category_id: 10,

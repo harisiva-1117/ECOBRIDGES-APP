@@ -6,6 +6,7 @@ import {
   MatchedRecycler,
   CommodityPrice,
 } from '../../components/collector/vernacular/VernacularTypes';
+import { VERNACULAR_TRANSLATIONS } from '../../components/collector/vernacular/vernacularTranslations';
 import { ScreenHome } from '../../components/collector/vernacular/ScreenHome';
 import { ScreenLotCreation } from '../../components/collector/vernacular/ScreenLotCreation';
 import { ScreenPriceBoard } from '../../components/collector/vernacular/ScreenPriceBoard';
@@ -15,6 +16,8 @@ import { ScreenEarnings } from '../../components/collector/vernacular/ScreenEarn
 import { ScreenIVRHelpline } from '../../components/collector/vernacular/ScreenIVRHelpline';
 import { ScreenSafetyAdvice } from '../../components/collector/vernacular/ScreenSafetyAdvice';
 import { playAudioBeep } from '../../components/collector/vernacular/speechAndAudio';
+import { useAuthStore } from '../../store/authStore';
+import i18n from '../../i18n/i18n';
 import {
   Smartphone,
   LayoutGrid,
@@ -33,11 +36,21 @@ import {
 } from 'lucide-react';
 
 export const VernacularCollectorApp: React.FC = () => {
+  const setGlobalLanguage = useAuthStore((state) => state.setLanguage);
   // Global View Controls
   const [viewMode, setViewMode] = useState<'gallery' | 'single'>('gallery');
   const [activeScreen, setActiveScreen] = useState<ActiveScreenKey>('home');
   const [language, setLanguage] = useState<VernacularLanguage>('hi');
   const [isOffline, setIsOffline] = useState<boolean>(false);
+
+  const t = VERNACULAR_TRANSLATIONS[language];
+
+  const changeLanguage = (lang: VernacularLanguage) => {
+    setLanguage(lang);
+    setGlobalLanguage(lang);
+    void i18n.changeLanguage(lang);
+    document.documentElement.lang = lang;
+  };
 
   // Shared Data State
   const [selectedCategory, setSelectedCategory] = useState<ScrapCategoryKey>('pcb');
@@ -45,15 +58,33 @@ export const VernacularCollectorApp: React.FC = () => {
   const [acceptedRecycler, setAcceptedRecycler] = useState<MatchedRecycler | null>(null);
 
   // Tab definitions for Single Phone Mode
-  const navTabs: { key: ActiveScreenKey; label: string; icon: React.ReactNode }[] = [
-    { key: 'home', label: 'Home', icon: <Home className="w-4 h-4" /> },
-    { key: 'lot_creation', label: 'Lot', icon: <Scan className="w-4 h-4" /> },
-    { key: 'price_board', label: 'Prices', icon: <TrendingUp className="w-4 h-4" /> },
-    { key: 'recycler_match', label: 'Match', icon: <MapPin className="w-4 h-4" /> },
-    { key: 'handover', label: 'Receipt', icon: <FileCheck className="w-4 h-4" /> },
-    { key: 'earnings', label: 'Earnings', icon: <Wallet className="w-4 h-4" /> },
-    { key: 'ivr_helpline', label: 'Helpline', icon: <Phone className="w-4 h-4" /> },
-    { key: 'safety', label: 'Safety', icon: <ShieldAlert className="w-4 h-4" /> },
+  const screenLabels: Record<ActiveScreenKey, { labelHi: string; labelMr: string; labelEn: string }> = {
+    home: { labelHi: 'होम', labelMr: 'मुख्य', labelEn: 'Home' },
+    lot_creation: { labelHi: 'लॉट बनाएं', labelMr: 'लॉट तयार करा', labelEn: 'Lot Creation' },
+    price_board: { labelHi: 'आज के भाव', labelMr: 'आजचे भाव', labelEn: 'Price Board' },
+    recycler_match: { labelHi: 'रीसाइक्लर', labelMr: 'रीसायकलर', labelEn: 'Recycler Match' },
+    handover: { labelHi: 'रसीद', labelMr: 'पावती', labelEn: 'Handover' },
+    earnings: { labelHi: 'कमाई', labelMr: 'कमाई', labelEn: 'Earnings' },
+    ivr_helpline: { labelHi: 'हेल्पलाइन', labelMr: 'हेल्पलाइन', labelEn: 'IVR Helpline' },
+    safety: { labelHi: 'सुरक्षा', labelMr: 'सुरक्षा', labelEn: 'Safety' },
+  };
+
+  const getLabel = (key: ActiveScreenKey) => {
+    const labels = screenLabels[key];
+    if (language === 'mr') return labels.labelMr;
+    if (language === 'en') return labels.labelEn;
+    return labels.labelHi;
+  };
+
+  const navTabs: { key: ActiveScreenKey; icon: React.ReactNode }[] = [
+    { key: 'home', icon: <Home className="w-4 h-4" /> },
+    { key: 'lot_creation', icon: <Scan className="w-4 h-4" /> },
+    { key: 'price_board', icon: <TrendingUp className="w-4 h-4" /> },
+    { key: 'recycler_match', icon: <MapPin className="w-4 h-4" /> },
+    { key: 'handover', icon: <FileCheck className="w-4 h-4" /> },
+    { key: 'earnings', icon: <Wallet className="w-4 h-4" /> },
+    { key: 'ivr_helpline', icon: <Phone className="w-4 h-4" /> },
+    { key: 'safety', icon: <ShieldAlert className="w-4 h-4" /> },
   ];
 
   // Screen renderer helper
@@ -63,11 +94,10 @@ export const VernacularCollectorApp: React.FC = () => {
         return (
           <ScreenHome
             language={language}
-            setLanguage={setLanguage}
             isOffline={isOffline}
-            setIsOffline={setIsOffline}
             onSelectCategory={(cat) => setSelectedCategory(cat)}
             onNavigateToLotCreation={() => setActiveScreen('lot_creation')}
+            onScanEWaste={() => setActiveScreen('lot_creation')}
           />
         );
       case 'lot_creation':
@@ -162,7 +192,7 @@ export const VernacularCollectorApp: React.FC = () => {
                       }`}
                     >
                       {tab.icon}
-                      <span className="text-[9px] mt-0.5">{tab.label}</span>
+                      <span className="text-[9px] mt-0.5">{getLabel(tab.key)}</span>
                     </button>
                   );
                 })}
@@ -198,13 +228,13 @@ export const VernacularCollectorApp: React.FC = () => {
             </div>
             <div>
               <h1 className="text-base font-extrabold text-gray-900 tracking-tight flex items-center gap-2">
-                <span>ई-कचरा साथी</span>
+                <span>{t.appName}</span>
                 <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                  Vernacular Collector App
+                  {t.appBadge}
                 </span>
               </h1>
               <p className="text-xs text-gray-500 font-medium">
-                Low-literacy, voice-assisted mobile platform for informal waste workers
+                {t.fieldViewSubtitle}
               </p>
             </div>
           </div>
@@ -215,7 +245,7 @@ export const VernacularCollectorApp: React.FC = () => {
             <div className="flex items-center bg-gray-100 p-1 rounded-xl text-xs font-bold border border-gray-200">
               <button
                 type="button"
-                onClick={() => setLanguage('hi')}
+                onClick={() => changeLanguage('hi')}
                 className={`px-3 py-1.5 rounded-lg transition-all ${
                   language === 'hi'
                     ? 'bg-emerald-600 text-white shadow-xs'
@@ -226,7 +256,7 @@ export const VernacularCollectorApp: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setLanguage('mr')}
+                onClick={() => changeLanguage('mr')}
                 className={`px-3 py-1.5 rounded-lg transition-all ${
                   language === 'mr'
                     ? 'bg-emerald-600 text-white shadow-xs'
@@ -237,7 +267,7 @@ export const VernacularCollectorApp: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setLanguage('en')}
+                onClick={() => changeLanguage('en')}
                 className={`px-3 py-1.5 rounded-lg transition-all ${
                   language === 'en'
                     ? 'bg-emerald-600 text-white shadow-xs'
@@ -259,7 +289,7 @@ export const VernacularCollectorApp: React.FC = () => {
               }`}
             >
               {isOffline ? <WifiOff className="w-4 h-4 text-amber-700" /> : <Wifi className="w-4 h-4 text-emerald-600" />}
-              <span>{isOffline ? 'ऑफलाइन मोड (IndexedDB)' : 'ऑनलाइन (Connected)'}</span>
+              <span>{isOffline ? t.offlineMode : t.onlineMode}</span>
             </button>
 
             {/* View Mode Switcher: Gallery vs Single Phone */}
@@ -274,7 +304,7 @@ export const VernacularCollectorApp: React.FC = () => {
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Gallery (8 Screens)</span>
+                <span>{t.galleryView}</span>
               </button>
               <button
                 type="button"
@@ -286,7 +316,7 @@ export const VernacularCollectorApp: React.FC = () => {
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
-                <span>Interactive Phone</span>
+                <span>{t.phoneView}</span>
               </button>
             </div>
           </div>
@@ -302,52 +332,52 @@ export const VernacularCollectorApp: React.FC = () => {
           <div>
             <div className="mb-6 text-center">
               <h2 className="text-xl font-extrabold text-gray-900">
-                Informal Waste Collector Experience (8 Vernacular Screens)
+                {t.showcaseTitle}
               </h2>
               <p className="text-xs text-gray-600 mt-1">
-                Complete workflow from voice-directed intake to digital handover & certified receipt. Click any feature or button to test interactively!
+                {t.showcaseSubtitle}
               </p>
             </div>
 
             {/* 8 Phone Frames arranged in responsive grid (matching 4x2 on large screens) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 justify-items-center">
               {/* Screen 1: Home */}
-              <PhoneChassis label="Home" screenKey="home">
+              <PhoneChassis label={getLabel('home')}>
                 {renderScreenContent('home')}
               </PhoneChassis>
 
               {/* Screen 2: Lot Creation */}
-              <PhoneChassis label="Lot Creation" screenKey="lot_creation">
+              <PhoneChassis label={getLabel('lot_creation')}>
                 {renderScreenContent('lot_creation')}
               </PhoneChassis>
 
               {/* Screen 3: Price Board */}
-              <PhoneChassis label="Price Board" screenKey="price_board">
+              <PhoneChassis label={getLabel('price_board')}>
                 {renderScreenContent('price_board')}
               </PhoneChassis>
 
               {/* Screen 4: Recycler Match */}
-              <PhoneChassis label="Recycler Match" screenKey="recycler_match">
+              <PhoneChassis label={getLabel('recycler_match')}>
                 {renderScreenContent('recycler_match')}
               </PhoneChassis>
 
               {/* Screen 5: Handover */}
-              <PhoneChassis label="Handover" screenKey="handover">
+              <PhoneChassis label={getLabel('handover')}>
                 {renderScreenContent('handover')}
               </PhoneChassis>
 
               {/* Screen 6: Earnings */}
-              <PhoneChassis label="Earnings" screenKey="earnings">
+              <PhoneChassis label={getLabel('earnings')}>
                 {renderScreenContent('earnings')}
               </PhoneChassis>
 
               {/* Screen 7: IVR Helpline */}
-              <PhoneChassis label="IVR Helpline" screenKey="ivr_helpline">
+              <PhoneChassis label={getLabel('ivr_helpline')}>
                 {renderScreenContent('ivr_helpline')}
               </PhoneChassis>
 
               {/* Screen 8: Safety */}
-              <PhoneChassis label="Safety" screenKey="safety">
+              <PhoneChassis label={getLabel('safety')}>
                 {renderScreenContent('safety')}
               </PhoneChassis>
             </div>
@@ -376,7 +406,7 @@ export const VernacularCollectorApp: React.FC = () => {
                     }`}
                   >
                     {tab.icon}
-                    <span>{tab.label}</span>
+                    <span>{getLabel(tab.key)}</span>
                   </button>
                 );
               })}
@@ -384,7 +414,7 @@ export const VernacularCollectorApp: React.FC = () => {
 
             {/* Single Interactive Phone */}
             <PhoneChassis
-              label={`Active: ${activeScreen.replace('_', ' ').toUpperCase()}`}
+              label={`${t.activeScreenLabel}: ${getLabel(activeScreen)}`}
               showBottomTabs={true}
             >
               {renderScreenContent(activeScreen)}

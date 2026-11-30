@@ -36,9 +36,16 @@ export const MyLotsPage: React.FC = () => {
   };
 
   useEffect(() => {
+    let active = true;
+    offlineStorage.setScope(user?.id);
     fetchLots();
-    setDrafts(offlineStorage.getDrafts());
-  }, []);
+    void offlineStorage.hydrateFromSupabase().then((items) => {
+      if (active) setDrafts(items);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   const handleSyncDrafts = async () => {
     setSyncingDrafts(true);

@@ -4,6 +4,7 @@ import { useAuthStore } from '../../store/authStore';
 import { UserRole, UserProfile } from '../../types';
 import { apiClient } from '../../services/api';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { routeUserByStatusAndRole } from '../../utils/roleRedirect';
 import {
   Phone,
   Mail,
@@ -159,7 +160,7 @@ export const LoginPage: React.FC = () => {
           const authResult = syncRes.data?.data || syncRes.data;
           const userProfile: UserProfile = authResult.profile;
           setAuth(userProfile, session.access_token);
-          routeUserByStatusAndRole(userProfile);
+          routeUserByStatusAndRoleRedirect(userProfile);
         }
       } catch (err: any) {
         setErrorMessage(err.message || 'Google account synchronization failed.');
@@ -170,36 +171,8 @@ export const LoginPage: React.FC = () => {
     void checkGoogleOAuthSession();
   }, [selectedRole]);
 
-  const routeUserByStatusAndRole = (user: UserProfile) => {
-    if (user.account_status === 'PENDING') {
-      navigate('/pending');
-      return;
-    }
-    if (user.account_status === 'SUSPENDED' || user.account_status === 'DEACTIVATED') {
-      navigate('/suspended');
-      return;
-    }
-    if (user.account_status === 'REJECTED') {
-      navigate('/rejected');
-      return;
-    }
-
-    // Role redirects for ACTIVE accounts
-    switch (user.role) {
-      case 'COLLECTION_COLLECTOR':
-      case 'INFORMAL_AGGREGATOR':
-        navigate('/collector/dashboard');
-        break;
-      case 'AUTHORIZED_RECYCLER':
-        navigate('/recycler/dashboard');
-        break;
-      case 'GOVERNMENT_ADMIN':
-        navigate('/admin/dashboard');
-        break;
-      default:
-        navigate('/collector/dashboard');
-        break;
-    }
+  const routeUserByStatusAndRoleRedirect = (user: UserProfile) => {
+    navigate(routeUserByStatusAndRole(user));
   };
 
   // -------------------------------------------------------------
@@ -273,7 +246,7 @@ export const LoginPage: React.FC = () => {
             ? 'यशस्वी पडताळणी झाली. आपले स्वागत आहे.'
             : 'Authentication successful. Welcome to your dashboard.'
       );
-      routeUserByStatusAndRole(userProfile);
+      routeUserByStatusAndRoleRedirect(userProfile);
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'OTP verification failed. Please check the code.';
       setErrorMessage(msg);
@@ -311,7 +284,7 @@ export const LoginPage: React.FC = () => {
             ? 'यशस्वीरित्या लॉगिन झाले.'
             : 'Sign in verified. Navigating to dashboard.'
       );
-      routeUserByStatusAndRole(userProfile);
+      routeUserByStatusAndRoleRedirect(userProfile);
     } catch (err: any) {
       const message = err.response?.data?.message || err.message || 'Authentication failed. Please verify credentials.';
       setErrorMessage(
@@ -363,7 +336,10 @@ export const LoginPage: React.FC = () => {
 
       const authResult = syncRes.data?.data || syncRes.data;
       const userProfile: UserProfile = authResult.profile;
-      const token = authResult.session?.access_token || `dev-mock-${selectedRole.toLowerCase()}-active`;
+      const token = authResult.session?.access_token;
+      if (!token) {
+        throw new Error('Google sign-in did not return a session. Please try again.');
+      }
 
       setAuth(userProfile, token);
       setShowGoogleModal(false);
@@ -376,7 +352,7 @@ export const LoginPage: React.FC = () => {
             : 'Google authentication verified. Welcome to your dashboard.'
       );
 
-      routeUserByStatusAndRole(userProfile);
+      routeUserByStatusAndRoleRedirect(userProfile);
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Google authentication failed. Please try again.';
       setGoogleModalError(msg);

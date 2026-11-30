@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   VernacularLanguage,
   ScrapCategoryKey,
   ActiveScreenKey,
-  MatchedRecycler,
   CommodityPrice,
 } from './VernacularTypes';
+import { VERNACULAR_TRANSLATIONS } from './vernacularTranslations';
 import { ScreenHome } from './ScreenHome';
-import { ScreenLotCreation } from './ScreenLotCreation';
+import { ScreenCameraReal } from './ScreenCameraReal';
 import { ScreenPriceBoard } from './ScreenPriceBoard';
 import { ScreenRecyclerMatch } from './ScreenRecyclerMatch';
 import { ScreenHandoverReceipt } from './ScreenHandoverReceipt';
@@ -15,54 +16,89 @@ import { ScreenEarnings } from './ScreenEarnings';
 import { ScreenIVRHelpline } from './ScreenIVRHelpline';
 import { ScreenSafetyAdvice } from './ScreenSafetyAdvice';
 import { playAudioBeep } from './speechAndAudio';
+import { useAuthStore } from '../../../store/authStore';
+import i18n from '../../../i18n/i18n';
 import {
   Home,
   Scan,
   TrendingUp,
-  MapPin,
+  Briefcase,
+  MoreHorizontal,
   FileCheck,
   Wallet,
   Phone,
   ShieldAlert,
-  Smartphone,
-  ChevronRight,
-  Sparkles,
+  User,
+  Wifi,
+  WifiOff,
+  Leaf,
+  X,
+  ArrowLeft,
 } from 'lucide-react';
 
 interface CollectorVernacularDashboardViewProps {
   initialLanguage?: VernacularLanguage;
-  isOffline?: boolean;
-  onExitVernacularMode?: () => void;
 }
 
 export const CollectorVernacularDashboardView: React.FC<CollectorVernacularDashboardViewProps> = ({
   initialLanguage = 'hi',
-  isOffline = false,
-  onExitVernacularMode,
 }) => {
+  const setGlobalLanguage = useAuthStore((state) => state.setLanguage);
+  const { user } = useAuthStore();
   const [language, setLanguage] = useState<VernacularLanguage>(initialLanguage);
   const [activeScreen, setActiveScreen] = useState<ActiveScreenKey>('home');
-  const [offlineState, setOfflineState] = useState<boolean>(isOffline);
   const [selectedCategory, setSelectedCategory] = useState<ScrapCategoryKey>('pcb');
   const [weightKg, setWeightKg] = useState<number>(14.5);
-  const [acceptedRecycler, setAcceptedRecycler] = useState<MatchedRecycler | null>(null);
+  const [showMoreSheet, setShowMoreSheet] = useState<boolean>(false);
+  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
 
-  const screenTabs: { key: ActiveScreenKey; labelHi: string; labelMr: string; labelEn: string; icon: React.ReactNode }[] = [
-    { key: 'home', labelHi: 'होम', labelMr: 'मुख्य', labelEn: 'Home', icon: <Home className="w-4 h-4" /> },
-    { key: 'lot_creation', labelHi: 'लॉट बनाएं', labelMr: 'लॉट तयार करा', labelEn: 'Lot Intake', icon: <Scan className="w-4 h-4" /> },
-    { key: 'price_board', labelHi: 'आज के भाव', labelMr: 'आजचे भाव', labelEn: 'Price Board', icon: <TrendingUp className="w-4 h-4" /> },
-    { key: 'recycler_match', labelHi: 'रीसाइक्लर', labelMr: 'रीसायकलर', labelEn: 'Recycler Match', icon: <MapPin className="w-4 h-4" /> },
-    { key: 'handover', labelHi: 'रसीद (QR)', labelMr: 'पावती (QR)', labelEn: 'Receipt (QR)', icon: <FileCheck className="w-4 h-4" /> },
-    { key: 'earnings', labelHi: 'मेरी कमाई', labelMr: 'माझी कमाई', labelEn: 'Earnings', icon: <Wallet className="w-4 h-4" /> },
-    { key: 'ivr_helpline', labelHi: 'हेल्पलाइन', labelMr: 'हेल्पलाइन', labelEn: 'IVR Helpline', icon: <Phone className="w-4 h-4" /> },
-    { key: 'safety', labelHi: 'सुरक्षा सलाह', labelMr: 'सुरक्षा सल्ला', labelEn: 'Safety Advice', icon: <ShieldAlert className="w-4 h-4" /> },
+  const navigate = useNavigate();
+
+  const t = VERNACULAR_TRANSLATIONS[language];
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const changeLanguage = (lang: VernacularLanguage) => {
+    setLanguage(lang);
+    setGlobalLanguage(lang);
+    void i18n.changeLanguage(lang);
+    document.documentElement.lang = lang;
+  };
+
+  const navigateToField = (path: string) => {
+    localStorage.setItem('ecobridges_collector_view', path === '/collector/field' ? 'field' : 'standard');
+    navigate(path);
+  };
+
+  const bottomNav: { key: 'home' | 'lot_creation' | 'price_board' | 'recycler_match' | 'more'; label: string; icon: React.ReactNode }[] = [
+    { key: 'home', label: t.navHome, icon: <Home className="w-5 h-5" /> },
+    { key: 'lot_creation', label: t.navScan, icon: <Scan className="w-5 h-5" /> },
+    { key: 'price_board', label: t.navPrice, icon: <TrendingUp className="w-5 h-5" /> },
+    { key: 'recycler_match', label: t.navJobs, icon: <Briefcase className="w-5 h-5" /> },
+    { key: 'more', label: t.navMore, icon: <MoreHorizontal className="w-5 h-5" /> },
   ];
 
-  const getTabLabel = (tab: (typeof screenTabs)[0]) => {
-    if (language === 'mr') return tab.labelMr;
-    if (language === 'en') return tab.labelEn;
-    return tab.labelHi;
+  const openScreen = (key: ActiveScreenKey) => {
+    playAudioBeep(560, 'sine', 35);
+    setShowMoreSheet(false);
+    setActiveScreen(key);
   };
+
+  const moreItems: { key: ActiveScreenKey; label: string; icon: React.ReactNode }[] = [
+    { key: 'handover', label: t.moreReceiptQR, icon: <FileCheck className="w-4 h-4" /> },
+    { key: 'earnings', label: t.moreEarnings, icon: <Wallet className="w-4 h-4" /> },
+    { key: 'ivr_helpline', label: t.moreIVR, icon: <Phone className="w-4 h-4" /> },
+    { key: 'safety', label: t.moreSafety, icon: <ShieldAlert className="w-4 h-4" /> },
+  ];
 
   const renderActiveScreen = () => {
     switch (activeScreen) {
@@ -70,24 +106,20 @@ export const CollectorVernacularDashboardView: React.FC<CollectorVernacularDashb
         return (
           <ScreenHome
             language={language}
-            setLanguage={setLanguage}
-            isOffline={offlineState}
-            setIsOffline={setOfflineState}
+            isOffline={!isOnline}
             onSelectCategory={(cat) => {
               setSelectedCategory(cat);
               setActiveScreen('lot_creation');
             }}
             onNavigateToLotCreation={() => setActiveScreen('lot_creation')}
+            onScanEWaste={() => setActiveScreen('lot_creation')}
           />
         );
       case 'lot_creation':
         return (
-          <ScreenLotCreation
+          <ScreenCameraReal
             language={language}
-            selectedCategory={selectedCategory}
-            weightKg={weightKg}
-            setWeightKg={setWeightKg}
-            onSubmitLot={() => setActiveScreen('recycler_match')}
+            onBack={() => setActiveScreen('home')}
           />
         );
       case 'price_board':
@@ -104,10 +136,7 @@ export const CollectorVernacularDashboardView: React.FC<CollectorVernacularDashb
         return (
           <ScreenRecyclerMatch
             language={language}
-            onAcceptRecycler={(rec) => {
-              setAcceptedRecycler(rec);
-              setActiveScreen('handover');
-            }}
+            onAcceptRecycler={() => setActiveScreen('handover')}
           />
         );
       case 'handover':
@@ -116,7 +145,7 @@ export const CollectorVernacularDashboardView: React.FC<CollectorVernacularDashb
             language={language}
             receipt={{
               lotId: '#SC-4821',
-              weightKg: weightKg,
+              weightKg,
               priceTotal: Math.round(weightKg * 112),
             }}
             onNewHandover={() => setActiveScreen('home')}
@@ -132,163 +161,172 @@ export const CollectorVernacularDashboardView: React.FC<CollectorVernacularDashb
   };
 
   return (
-    <div className="w-full bg-[#f8f6f0] rounded-3xl border border-emerald-900/10 shadow-sm p-4 sm:p-6 mb-8">
-      {/* Top Banner & Language Pill Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-gray-200">
-        <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-xl shadow-md shadow-emerald-700/20">
-            📱
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-extrabold text-gray-900 leading-none">
-                {language === 'hi'
-                  ? 'कबाड़ी साथी (Vernacular Field Interface)'
-                  : language === 'mr'
-                  ? 'कबाडी साथी (Vernacular Field Interface)'
-                  : 'Collector Sathi (Vernacular Field Interface)'}
-              </h3>
-              <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                8 Features
-              </span>
+    <div className="relative min-h-screen bg-[#fbfbf9] flex flex-col">
+      {/* ── Single Unified Header (ECOBRIDGES / Collector Sathi / user / lang / online) ── */}
+      <header className="bg-white border-b border-gray-100 px-4 pt-4 pb-3 shrink-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-700/20 shrink-0">
+              <Leaf className="w-5 h-5" />
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Low-literacy voice & visual assistance designed for informal ground workers
-            </p>
+            <div>
+              <div className="text-[10px] font-extrabold tracking-widest text-emerald-700 uppercase leading-none">
+                {t.appName}
+              </div>
+              <h2 className="text-lg font-extrabold text-gray-900 leading-tight mt-0.5">
+                {t.fieldViewTitle}
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                !isOnline
+                  ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                  : 'bg-emerald-50 text-emerald-800 border border-emerald-300'
+              }`}
+            >
+              {!isOnline ? (
+                <>
+                  <WifiOff className="w-3.5 h-3.5 text-amber-600" />
+                  <span>{t.offlineMode}</span>
+                </>
+              ) : (
+                <>
+                  <Wifi className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>{t.onlineMode}</span>
+                </>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => navigateToField('/collector/dashboard')}
+              className="px-2 py-1 rounded-lg text-[10px] font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
+            >
+              <ArrowLeft className="w-3 h-3 inline mr-0.5" /> {t.standardView}
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Language Switch Pills */}
-          <div className="flex items-center bg-white p-1 rounded-xl text-xs font-bold border border-gray-200 shadow-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setLanguage('hi');
-                playAudioBeep(520, 'sine', 40);
-              }}
-              className={`px-3 py-1 rounded-lg transition-all ${
-                language === 'hi'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              हिंदी
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setLanguage('mr');
-                playAudioBeep(520, 'sine', 40);
-              }}
-              className={`px-3 py-1 rounded-lg transition-all ${
-                language === 'mr'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              मराठी
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setLanguage('en');
-                playAudioBeep(520, 'sine', 40);
-              }}
-              className={`px-3 py-1 rounded-lg transition-all ${
-                language === 'en'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              EN
-            </button>
-          </div>
+        <p className="text-xs text-gray-500 mt-1.5">{t.fieldViewSubtitle}</p>
 
-          {onExitVernacularMode && (
+        {/* User name */}
+        {user?.full_name && (
+          <div className="mt-2 text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+            <User className="w-3.5 h-3.5 text-gray-400" /> {user.full_name}
+          </div>
+        )}
+
+        {/* Single Language Selector */}
+        <div className="mt-2.5 flex items-center bg-gray-100 p-1 rounded-xl text-xs font-bold border border-gray-200 w-fit">
+          {(['hi', 'mr', 'en'] as VernacularLanguage[]).map((lang) => (
             <button
+              key={lang}
               type="button"
-              onClick={onExitVernacularMode}
-              className="text-xs font-bold text-gray-600 hover:text-gray-900 bg-white border border-gray-200 px-3 py-1.5 rounded-xl shadow-xs"
+              onClick={() => {
+                changeLanguage(lang);
+                playAudioBeep(520, 'sine', 40);
+              }}
+              className={`px-3 py-1.5 rounded-lg transition-all ${
+                language === lang ? 'bg-emerald-600 text-white shadow-xs' : 'text-gray-600 hover:text-gray-900'
+              }`}
             >
-              Standard View
+              {lang === 'hi' ? 'हिंदी' : lang === 'mr' ? 'मराठी' : 'EN'}
             </button>
-          )}
+          ))}
         </div>
+      </header>
+
+      {/* ── Active Screen Area ── */}
+      <div className="flex-1 overflow-y-auto bg-[#fbfbf9]">
+        {renderActiveScreen()}
       </div>
 
-      {/* Horizontal Screen Tab Navigator */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-3 mb-4 scrollbar-thin">
-        {screenTabs.map((tab) => {
-          const isActive = activeScreen === tab.key;
+      {/* ── Single Bottom Navigation ── */}
+      <nav className="h-16 bg-white border-t border-gray-100 px-1 flex items-stretch justify-around shrink-0">
+        {bottomNav.map((tab) => {
+          const isNavActive = tab.key === 'more' ? showMoreSheet : activeScreen === tab.key;
           return (
             <button
               key={tab.key}
               type="button"
               onClick={() => {
-                playAudioBeep(560, 'sine', 35);
-                setActiveScreen(tab.key);
+                if (tab.key === 'more') {
+                  playAudioBeep(520, 'sine', 35);
+                  setShowMoreSheet(true);
+                } else {
+                  openScreen(tab.key);
+                }
               }}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap transition-all shadow-xs ${
-                isActive
-                  ? 'bg-emerald-700 text-white shadow-emerald-700/25 scale-[1.02]'
-                  : 'bg-white text-gray-700 hover:bg-gray-50 border border-gray-200/90'
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 transition-colors ${
+                isNavActive ? 'text-emerald-600 font-bold' : 'text-gray-400 hover:text-gray-600'
               }`}
             >
               {tab.icon}
-              <span>{getTabLabel(tab)}</span>
+              <span className="text-[10px] leading-none">{tab.label}</span>
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      {/* Active Screen Container: Mobile-Optimized Phone Chassis centered */}
-      <div className="flex justify-center items-center py-2">
-        <div className="w-full max-w-[340px] h-[640px] bg-[#111827] rounded-[44px] p-3 shadow-2xl border-4 border-[#1f2937] flex flex-col relative overflow-hidden">
-          {/* Top Speaker & Camera Notch */}
-          <div className="w-full flex justify-center items-center py-1 absolute top-2.5 left-0 right-0 z-30 pointer-events-none">
-            <div className="w-24 h-4.5 bg-black rounded-full flex items-center justify-between px-2.5 shadow-xs">
-              <div className="w-2 h-2 rounded-full bg-[#1e293b] border border-[#334155]" />
-              <div className="w-8 h-1 bg-[#1e293b] rounded-full" />
-            </div>
-          </div>
-
-          {/* Screen Content */}
-          <div className="w-full h-full bg-[#fbfbf9] rounded-[34px] overflow-hidden flex flex-col pt-5 relative">
-            <div className="flex-1 overflow-hidden flex flex-col">
-              {renderActiveScreen()}
-            </div>
-
-            {/* Bottom In-App Quick Bar */}
-            <div className="h-12 bg-white border-t border-gray-100 px-2 flex items-center justify-around z-20 shrink-0">
-              {screenTabs.slice(0, 5).map((tab) => {
-                const isActive = activeScreen === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => {
-                      playAudioBeep(520, 'sine', 35);
-                      setActiveScreen(tab.key);
-                    }}
-                    className={`flex flex-col items-center justify-center p-1 transition-colors ${
-                      isActive ? 'text-emerald-600 font-bold' : 'text-gray-400 hover:text-gray-600'
-                    }`}
-                  >
-                    {tab.icon}
-                    <span className="text-[8px] mt-0.5">{getTabLabel(tab)}</span>
-                  </button>
-                );
-              })}
+      {/* ── More Sheet ── */}
+      {showMoreSheet && (
+        <div
+          className="absolute inset-0 bg-black/40 z-40 flex items-end justify-center animate-fade-in backdrop-blur-xs"
+          onClick={() => setShowMoreSheet(false)}
+        >
+          <div
+            className="w-full max-w-[430px] bg-white rounded-t-3xl p-4 shadow-2xl animate-slide-up"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
+              <h4 className="text-sm font-bold text-gray-800">{t.navMore}</h4>
+              <button
+                type="button"
+                onClick={() => setShowMoreSheet(false)}
+                className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            {/* Bottom Home Indicator Bar */}
-            <div className="w-full h-3 bg-transparent flex items-center justify-center pointer-events-none pb-0.5">
-              <div className="w-24 h-1 bg-gray-400/60 rounded-full" />
+            <div className="grid grid-cols-2 gap-2.5 pt-3">
+              {moreItems.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => openScreen(item.key)}
+                  className="flex items-center gap-2.5 p-3 rounded-2xl bg-gray-50 border border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/40 transition-all text-left"
+                >
+                  <span className="w-8 h-8 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-emerald-700 shrink-0">
+                    {item.icon}
+                  </span>
+                  <span className="text-xs font-bold text-gray-800 leading-tight">
+                    {item.label}
+                  </span>
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMoreSheet(false);
+                  navigate('/collector/profile');
+                }}
+                className="flex items-center gap-2.5 p-3 rounded-2xl bg-gray-50 border border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/40 transition-all text-left"
+              >
+                <span className="w-8 h-8 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-emerald-700 shrink-0">
+                  <User className="w-4 h-4" />
+                </span>
+                <span className="text-xs font-bold text-gray-800 leading-tight">
+                  {t.moreProfile}
+                </span>
+              </button>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

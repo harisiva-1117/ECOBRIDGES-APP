@@ -43,7 +43,7 @@ export const ScreenRecyclerMatch: React.FC<ScreenRecyclerMatchProps> = ({
         <h2 className="text-base font-bold text-gray-800">{t.recyclerMatchTitle}</h2>
         <span className="text-xs text-gray-500 font-medium flex items-center gap-1">
           <Navigation className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
-          GPS Active
+          {t.gpsActive}
         </span>
       </div>
 
@@ -113,7 +113,7 @@ export const ScreenRecyclerMatch: React.FC<ScreenRecyclerMatchProps> = ({
 
           {/* Live Radius indicator */}
           <div className="absolute bottom-2 left-2.5 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded-full text-[10px] font-semibold text-emerald-800 border border-emerald-200">
-            📍 3 km Field Radius
+            📍 {t.fieldRadius}
           </div>
         </div>
 

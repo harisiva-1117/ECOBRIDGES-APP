@@ -114,28 +114,38 @@ sih-229/
 
 ### Frontend (`frontend/.env`)
 ```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+VITE_SUPABASE_ANON_KEY=your-supabase-publishable-key
 VITE_API_URL=http://localhost:5000/api/v1
 ```
 
 ### Backend (`backend/.env`)
 ```env
 PORT=5000
-NODE_ENV=development
+NODE_ENV=production
 API_PREFIX=api/v1
 FRONTEND_URL=http://localhost:5173
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your-supabase-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+SUPABASE_ANON_KEY=your-supabase-publishable-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-secret-key
+SUPABASE_SECRET_KEY=your-supabase-secret-key
+SUPABASE_JWKS_URL=https://your-project-id.supabase.co/auth/v1/.well-known/jwks.json
+DATABASE_URL=postgresql://postgres:your-db-password@db.your-project-id.supabase.co:5432/postgres
 AI_SERVICE_URL=http://localhost:8000
+ALLOW_DEV_MOCK_AUTH=false
 ```
+
+`DATABASE_URL` is only needed for the SQL migration scripts. The running API uses the Supabase service-role key.
 
 ### AI Microservice (`ai-service/.env`)
 ```env
 PORT=8000
 HOST=0.0.0.0
-ENVIRONMENT=development
+ENVIRONMENT=production
+SUPABASE_URL=https://your-project-id.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-secret-key
 ```
 
 ---
@@ -179,11 +189,17 @@ npm run dev
 
 ## 7. Supabase Database Setup
 
+The canonical fresh-install script is **`supabase/bootstrap.sql`**. It combines the core schema, compatibility schema, and migrations 02–14 in the correct order.
+
 1. Open your Supabase Project Dashboard.
 2. Go to the **SQL Editor**.
-3. Copy the full contents of `supabase/supabase_setup.sql`.
+3. Paste the full contents of `supabase/bootstrap.sql`.
 4. Click **Run**.
-5. All 24 normalized tables, PostGIS extensions, automatic `EW-YYYY-XXXXXX` lot generator, role triggers, storage buckets, and RLS policies are now active.
+5. Verify locally with `npm --prefix backend run verify:supabase`.
+
+Do **not** use `supabase_setup.sql`, `full_migration.sql`, or `combined_complete_setup.sql` for a fresh install — they are outdated snapshots. If you need a database connection string for the migration scripts, you can apply them with `npm --prefix backend run migrate:supabase` after setting `DATABASE_URL`.
+
+All domain data, lot drafts, and offline collector operations are stored in Supabase. Browser storage is only a short-lived cache.
 
 ---
 
@@ -198,3 +214,18 @@ You can test any role directly via the one-click quick login buttons on the `/lo
 | `COLLECTION_COLLECTOR` | Field agent weighing on scale, GPS proof & payout | `/collector/dashboard` |
 | `AUTHORIZED_RECYCLER` | CPCB licensed dismantler, Form 6 & EPR credits | `/recycler/dashboard` |
 | `GOVERNMENT_ADMIN` | CPCB/SPCB Command Center, macro KPIs & anomalies | `/admin/dashboard` |
+
+---
+
+## 9. Launch Checklist
+
+1. Set `NODE_ENV=production` and `ALLOW_DEV_MOCK_AUTH=false` in `backend/.env`.
+2. Apply `supabase/bootstrap.sql` in the Supabase SQL Editor, then run `npm --prefix backend run verify:supabase`.
+3. Run `npm --prefix frontend run typecheck` and `npm --prefix backend run typecheck`.
+4. Build with `npm --prefix frontend run build` and `npm --prefix backend run build`.
+5. Start all three services, or run `docker compose up --build` from the repository root.
+6. Open `http://localhost:8080` (Docker) or `http://localhost:5173` (Vite dev).
+7. Confirm `/api/v1/health` reports Supabase as connected.
+8. Sign in with a real Supabase account and create one lot; confirm the row appears in the `material_lots` table.
+
+Never commit `.env` files. The service-role key must exist only in backend/AI runtime secrets.

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft, Home, LogOut } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { UserRole } from '../../types';
+import { getDefaultRedirect } from '../../utils/roleRedirect';
 
 interface ForbiddenPageProps {
   requiredRoles?: UserRole[];
@@ -13,23 +14,8 @@ export const ForbiddenPage: React.FC<ForbiddenPageProps> = ({ requiredRoles, use
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
 
-  const getPermittedDashboard = (role?: UserRole) => {
-    switch (role) {
-      case 'INFORMAL_AGGREGATOR':
-        return '/aggregator/dashboard';
-      case 'COLLECTION_COLLECTOR':
-        return '/collector/dashboard';
-      case 'AUTHORIZED_RECYCLER':
-        return '/recycler/dashboard';
-      case 'GOVERNMENT_ADMIN':
-        return '/admin/dashboard';
-      default:
-        return '/user/dashboard';
-    }
-  };
-
   const handleGoToPermitted = () => {
-    navigate(getPermittedDashboard(userRole || user?.role));
+    navigate(getDefaultRedirect(userRole || user?.role || 'USER'));
   };
 
   return (

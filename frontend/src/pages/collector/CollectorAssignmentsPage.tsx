@@ -167,7 +167,7 @@ export const CollectorAssignmentsPage: React.FC = () => {
       {/* Page Title */}
       <div style={{ marginBottom: 18 }}>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a' }}>
-          Collector Assignments Inbox (பணிகள்)
+          Collector Assignments Inbox
         </h1>
         <p style={{ fontSize: '0.84rem', color: '#64748b', marginTop: 2 }}>
           Accept new pickup dispatches, navigate to user locations, and log verified scale weights.

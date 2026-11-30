@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Clock, ShieldAlert, RefreshCw, LogOut, CheckCircle2, FileText, Building2 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { getDefaultRedirect } from '../../utils/roleRedirect';
 
 export const AccountPendingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -18,22 +19,7 @@ export const AccountPendingPage: React.FC = () => {
       if (updatedUser?.account_status === 'ACTIVE') {
         setFeedback('Account approved! Redirecting to operational dashboard...');
         setTimeout(() => {
-          switch (updatedUser.role) {
-            case 'INFORMAL_AGGREGATOR':
-              navigate('/aggregator/dashboard');
-              break;
-            case 'COLLECTION_COLLECTOR':
-              navigate('/collector/dashboard');
-              break;
-            case 'AUTHORIZED_RECYCLER':
-              navigate('/recycler/dashboard');
-              break;
-            case 'GOVERNMENT_ADMIN':
-              navigate('/admin/dashboard');
-              break;
-            default:
-              navigate('/user/dashboard');
-          }
+          navigate(getDefaultRedirect(updatedUser.role));
         }, 1200);
       } else {
         setFeedback('Your account application is still pending regulatory review.');

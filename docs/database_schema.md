@@ -1,5 +1,7 @@
 # E-Waste Platform - Database Architecture Specification
 
+> For a fresh Supabase project, run `supabase/bootstrap.sql`. This document describes the initial 24-table dictionary; migrations 06–14 add workflow, finance, admin, and offline-sync tables.
+
 ## Normalized Schema Entity Dictionary (24 Tables)
 
 1. **`profiles`**: User identities extending `auth.users(id)`

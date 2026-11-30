@@ -37,7 +37,7 @@ export const AggregatorQuoteComparisonPage: React.FC = () => {
   const fetchQuotes = async () => {
     try {
       setLoading(true);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       const res = await axios.get(`http://localhost:5000/api/v1/aggregator/recycler-batches/${batchId}/quotes`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -99,7 +99,7 @@ export const AggregatorQuoteComparisonPage: React.FC = () => {
     if (!confirm('Accept this recycler quote? Only one quote can be accepted for this batch.')) return;
     try {
       setAcceptingId(quoteId);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       await axios.post(`http://localhost:5000/api/v1/aggregator/recycler-quotes/${quoteId}/accept`, {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -120,7 +120,7 @@ export const AggregatorQuoteComparisonPage: React.FC = () => {
   const handleCreateHandover = async () => {
     try {
       setScheduling(true);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       const payload = {
         scheduled_date: new Date(scheduledDate).toISOString(),
         vehicle_number: vehicleNumber,

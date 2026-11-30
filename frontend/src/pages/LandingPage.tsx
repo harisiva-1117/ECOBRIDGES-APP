@@ -9,6 +9,7 @@ import { useAuthStore } from '../store/authStore';
 import { UserRole } from '../types';
 import { apiClient } from '../services/api';
 import i18n from '../i18n/i18n';
+import { getDefaultRedirect } from '../utils/roleRedirect';
 
 type Language = 'en' | 'hi' | 'mr';
 type VoiceState = 'idle' | 'listening' | 'processing' | 'success' | 'error' | 'offline';
@@ -79,7 +80,18 @@ export const LandingPage: React.FC = () => {
   };
   const setAppLanguage = (next: Language) => { setLanguage(next); i18n.changeLanguage(next); setLanguageOpen(false); };
   const selectRole = (role: UserRole) => { setChoice(role); speak(`${t.confirm} ${t[roleLabels[role]]}?`); };
-  const continueRole = () => navigate('/login', { state: { selectedRole: choice } });
+  const continueRole = async () => {
+    if (!choice) return;
+    const auth = useAuthStore.getState();
+    if (auth.isAuthenticated && auth.user) {
+      if (auth.user.role === choice) {
+        navigate(getDefaultRedirect(auth.user.role));
+        return;
+      }
+      await auth.logout();
+    }
+    navigate('/login', { state: { selectedRole: choice } });
+  };
 
   const beginListening = () => {
     if (!navigator.onLine) { setVoiceState('offline'); return; }

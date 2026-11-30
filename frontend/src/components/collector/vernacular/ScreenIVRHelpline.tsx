@@ -85,7 +85,7 @@ export const ScreenIVRHelpline: React.FC<ScreenIVRHelplineProps> = ({
       <div className="pt-3 pb-2.5 px-4 flex items-center justify-between border-b border-gray-100 bg-white shadow-xs">
         <h2 className="text-base font-bold text-gray-800">{t.helplineTitle}</h2>
         <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-          24x7 Toll Free
+          {t.tollFreeBadge}
         </span>
       </div>
 
@@ -117,7 +117,7 @@ export const ScreenIVRHelpline: React.FC<ScreenIVRHelplineProps> = ({
               onClick={triggerIvrRate}
               className="w-10 h-4 bg-emerald-600 rounded-sm flex items-center justify-center text-[8px] text-white font-bold active:scale-95"
             >
-              CALL
+              {t.callBtn}
             </button>
             <button
               type="button"
@@ -129,7 +129,7 @@ export const ScreenIVRHelpline: React.FC<ScreenIVRHelplineProps> = ({
               }}
               className="w-10 h-4 bg-rose-600 rounded-sm flex items-center justify-center text-[8px] text-white font-bold active:scale-95"
             >
-              END
+              {t.endBtn}
             </button>
           </div>
 

@@ -25,7 +25,7 @@ export const AggregatorHandoversPage: React.FC = () => {
   const fetchHandovers = async () => {
     try {
       setLoading(true);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       const res = await axios.get('http://localhost:5000/api/v1/aggregator/handovers', {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -60,7 +60,7 @@ export const AggregatorHandoversPage: React.FC = () => {
   const handleDispatch = async (handoverId: string) => {
     try {
       setDispatchingId(handoverId);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       await axios.post(`http://localhost:5000/api/v1/aggregator/handovers/${handoverId}/dispatch`, {
         notes: 'Dispatched from aggregator central warehouse gate.',
       }, {

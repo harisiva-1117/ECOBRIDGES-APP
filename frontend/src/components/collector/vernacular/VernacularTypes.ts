@@ -29,7 +29,7 @@ export interface MatchedRecycler {
   offeredRatePerKg: number;
   badge: Record<VernacularLanguage, string>;
   badgeType: 'good' | 'low' | 'neutral';
-  address: string;
+  address: Record<VernacularLanguage, string>;
   lat: number;
   lng: number;
 }

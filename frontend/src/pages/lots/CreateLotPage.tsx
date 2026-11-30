@@ -78,6 +78,11 @@ export const CreateLotPage: React.FC = () => {
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [submitSuccessCode, setSubmitSuccessCode] = useState<string | null>(null);
 
+  // Scope offline drafts to the current user
+  useEffect(() => {
+    offlineStorage.setScope(user?.id);
+  }, [user?.id]);
+
   // Load database-driven material categories on mount
   useEffect(() => {
     async function loadCategories() {
@@ -428,18 +433,27 @@ export const CreateLotPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="lot-inspection-grid">
-            <section className="lot-upload-card">
-              <div className="lot-card-heading"><div><h3>Scan your e-waste</h3><p>Upload clear photos from multiple angles.</p></div><div className="lot-photo-count">{images.length}/5</div></div>
-              <ImageUploader images={images} onImagesChange={setImages} />
-            </section>
+          <section className="lot-upload-card lot-camera-hero">
+            <div className="lot-card-heading">
+              <div>
+                <h3><Camera className="inline-icon" /> Scan your e-waste</h3>
+                <p>The camera is the primary input - capture your item now, or upload clear photos from your gallery.</p>
+              </div>
+              <div className="lot-photo-count">{images.length}/5</div>
+            </div>
+            <ImageUploader
+              images={images}
+              onImagesChange={setImages}
+              onAnalyze={(img) => triggerAiScan(img)}
+              analyzing={analyzingAi}
+            />
+          </section>
 
-            <section className="lot-ai-ready-card">
-              <div className="lot-card-heading"><div><h3><Sparkles className="inline-icon" /> AI inspection</h3><p>Material, components and value analysis.</p></div><span className="lot-ready-pill">{analyzingAi ? 'SCANNING' : aiResult ? 'ANALYSIS READY' : 'READY'}</span></div>
-              {!aiResult && !analyzingAi && <div className="lot-ai-empty"><Sparkles className="w-7 h-7" /><strong>Upload a photo to begin</strong><span>Our AI will identify materials and estimate recoverable value.</span></div>}
-              {analyzingAi && <div className="lot-ai-empty"><Loader2 className="w-7 h-7 animate-spin" /><strong>Analyzing your e-waste...</strong><span>Detecting device, materials and indicative value.</span></div>}
-            </section>
-          </div>
+          <section className="lot-ai-ready-card lot-ai-status-strip">
+            <div className="lot-card-heading"><div><h3><Sparkles className="inline-icon" /> AI inspection</h3><p>Material, components and value analysis.</p></div><span className="lot-ready-pill">{analyzingAi ? 'SCANNING' : aiResult ? 'ANALYSIS READY' : 'READY'}</span></div>
+            {!aiResult && !analyzingAi && <div className="lot-ai-empty"><Sparkles className="w-7 h-7" /><strong>{images.length > 0 ? 'Photo captured - running AI analysis' : 'Capture or upload a photo to begin'}</strong><span>Our AI will identify materials and estimate recoverable value.</span></div>}
+            {analyzingAi && <div className="lot-ai-empty"><Loader2 className="w-7 h-7 animate-spin" /><strong>Analyzing your e-waste...</strong><span>Detecting device, materials and indicative value.</span></div>}
+          </section>
 
           {/* AI Analysis Display */}
           <AIAnalysisCard

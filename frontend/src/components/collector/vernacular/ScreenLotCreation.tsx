@@ -37,12 +37,7 @@ export const ScreenLotCreation: React.FC<ScreenLotCreationProps> = ({
   // Audio readout for current weight
   const handleReadWeight = () => {
     playAudioBeep(700, 'sine', 60);
-    const weightSpeech =
-      language === 'hi'
-        ? `चुना गया वजन ${weightKg} किलोग्राम`
-        : language === 'mr'
-        ? `निवडलेले वजन ${weightKg} किलोग्रॅम`
-        : `Selected weight ${weightKg} kilograms`;
+    const weightSpeech = `${t.selectedWeightPrefix} ${weightKg} ${t.kgUnit}`;
     speakVernacularText(weightSpeech, language);
   };
 
@@ -73,7 +68,7 @@ export const ScreenLotCreation: React.FC<ScreenLotCreationProps> = ({
             playAudioBeep(550, 'sine', 50);
           }}
           className="p-1.5 rounded-full hover:bg-gray-100 text-gray-600 transition-colors"
-          title="Camera Viewfinder"
+          title={t.cameraViewfinderTitle}
         >
           <Camera className="w-5 h-5 text-gray-700" />
         </button>
@@ -141,7 +136,7 @@ export const ScreenLotCreation: React.FC<ScreenLotCreationProps> = ({
               type="button"
               onClick={handleReadWeight}
               className="p-1 rounded-full text-gray-500 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
-              title="Listen to Weight"
+              title={t.listenToWeightTitle}
             >
               <Volume2 className="w-4 h-4 text-emerald-600" />
             </button>

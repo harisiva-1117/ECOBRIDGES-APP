@@ -24,7 +24,7 @@ export const AggregatorBatchesPage: React.FC = () => {
   const fetchBatches = async () => {
     try {
       setLoading(true);
-      const token = accessToken || 'dev-mock-informal_aggregator';
+      const token = accessToken || '';
       const res = await axios.get('http://localhost:5000/api/v1/aggregator/recycler-batches', {
         headers: { Authorization: `Bearer ${token}` },
       });
